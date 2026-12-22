@@ -79,7 +79,7 @@ Choose scheduled checks, verified source events, or both.
   branch follows the repository's default branch. Name its delegate's
   `did:key:…` to follow a delegate branch or tag
 
-Choose a daily cap from 1 to 24 builds per instance or public project.
+Choose a daily cap from 1 to 100 builds per instance or public project.
 Each output build counts separately. Builds use the normal remote-build
 rates, including failed builds that spent chargeable time on a builder.
 Unchanged revisions and checks without a build do not count. A new
