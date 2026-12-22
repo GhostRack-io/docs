@@ -38,9 +38,10 @@ nothing in the browser's storage.
 - **Download account.seed** saves the seed file that `ghost` and the desktop
   app read. `ghost key import` puts it in place for `ghost`; in the desktop
   app, **Import account key** reads it.
-- **Continue** waits until you tick **I saved my account key**, because the
-  page cannot show the key again: once you go on, it is only in the copy you
-  kept.
+- Copy the **Account alias** and **Website password** to your password
+  manager. The browser generates both for your website login.
+- Tick **I saved my account key and website login**, then choose
+  **Continue**. The password is shown only on this step.
 
 The next step on the same page [activates the
 account](#activating-in-the-browser).
@@ -412,9 +413,9 @@ account login` does, opens it, and forgets the key: the key is not sent, and
 the file is let go once read. The page takes no pasted key, which would pass
 through the clipboard.
 
-- A key whose account is not made yet gets the activation step of the
-  **Create an account** page, with a GitHub sign-up or the deposit's terms and
-  its memo. This is how an activation left waiting goes on.
+- A key whose account is still waiting for activation lets you save a website
+  login and then choose how to activate the account. This is also how to
+  resume a signup with a saved account key.
 - A key retired by an [account key
   migration](#migrating-to-a-new-account-key) is told so, with the time of the
   migration: the new key is the one that logs in.
@@ -488,8 +489,9 @@ provider payout, but it cannot change the address payouts go to; see
 
 ## Website password
 
-An account can also keep a password for the website, so you can log in from
-a browser without the CLI at hand.
+Website signup creates a website password. Save it and the account alias in
+your password manager to log in from a browser. For an account created with
+the CLI or desktop app, set a website password using the account key.
 
 ```sh
 ghost account set-password                  # draw one and show it once
@@ -501,7 +503,8 @@ ghost account remove-password               # turn password login off
 The website's **Log in** page (`/login`) then takes the account alias and the
 password.
 
-Only the account key sets the password: with `ghost`, the GhostRack desktop
+The account key authorizes setting the password at signup and later changes.
+Manage it with `ghost`, the GhostRack desktop
 app's Account screen, or the website's **Account** page, which signs the
 request in the browser with your `account.seed` file. A
 website session alone cannot set or change it, so someone holding a stolen
@@ -571,7 +574,7 @@ GitHub itself asks.
 <Tabs syncKey="interface">
 <TabItem label="Website">
 
-On the **Account** page, **Turn on** under **Two-factor codes** shows a new
+On the **Account** page, **Turn on** under **Two-factor authentication** shows a new
 secret as a QR code and as text. The authenticator app scans the QR code or
 takes the text, and the code it then shows, with your account key, turns
 codes on. **Turn off** asks first, on the page.
