@@ -43,8 +43,9 @@ no account can take is sent back less 0.1 MMX, or kept below 1 MMX. See
 
 ### Balance hold
 
-The refundable part of your balance that an instance locks for its lifetime,
-shown as **Reserved** on the website. See
+Cash or eligible trial credit that an instance locks for its lifetime,
+shown as **Reserved** on the website. Deletion releases cash and any
+still-live trial credit. See
 [The balance hold](/start/pricing/#the-balance-hold).
 
 ### Protected balance

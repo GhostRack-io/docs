@@ -952,8 +952,9 @@ want to keep is safest under one of those paths; a redeploy that names
 <TabItem label="Website">
 
 Open **Resize** on the instance's **Settings** tab and choose a size. The
-confirmation shows the current and new prices and any balance reserved or
-released. A size that the host has no room for is disabled.
+confirmation shows the current and new prices, any hold increase or
+release, and any amount moving to cash reserve. A size that the host has
+no room for is disabled.
 
 </TabItem>
 <TabItem label="ghost">
@@ -966,7 +967,9 @@ ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --downgrade --ye
 
 The first command lists sizes, prices and reservation changes. The other
 commands choose an upgrade or, with `--downgrade`, a same-disk downgrade.
-Without `--yes`, the command previews the change.
+Without `--yes`, the command previews the change. If the quote moves a
+trial hold to cash, include `--max-trial-hold-transfer-microusd <quoted amount>`
+with `--yes` to authorize the quoted amount.
 
 </TabItem>
 </Tabs>
@@ -976,7 +979,12 @@ A downgrade takes a size with fewer vCPUs or less RAM. It keeps the root
 disk the same size and cannot increase reserved cores, vCPUs or RAM. For
 example, a [mid-step](/reference/glossary/#mid-step) can go back to the
 preceding size with the same RAM and disk and fewer vCPUs.
-Downgrades require host support and an active balance-funded reservation.
+Downgrades require host support and an active cash hold. After trial
+limits lift, your existing trial hold can move to cash for a downgrade
+or for an upgrade whose increase exceeds the available eligible credit.
+Finalized cash must cover the existing hold and any increase before any
+release. The move to cash happens when you confirm the resize and stays
+in effect if the host later fails the job.
 
 ### What happens when you resize
 
