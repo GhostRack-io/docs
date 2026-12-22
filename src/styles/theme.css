@@ -1,0 +1,768 @@
+/*
+ * The website's theme, Signal Pro, on Starlight.
+ *
+ * The --gh-* tokens are copied from the main repository's
+ * services/web/theme/signal.toml ([light], [dark] and [shape]); the docs
+ * repository cannot read that file, so this copy is the contract: change
+ * them together. The fonts in src/fonts/ are copies of the main
+ * repository's services/web/assets/fonts/, likewise. The rules follow
+ * services/web/assets/css/site.css: Instrument Sans at full width for
+ * the text and headings; plain underlined links in the text's color; the paper
+ * header with a hairline at its bottom; labels in sentence case; the
+ * current item marked by the orange rule; code in a sunken well. Sizes are
+ * in rem, as on the website.
+ *
+ * Starlight's :root is its dark mode and :root[data-theme='light'] its
+ * light mode; both map Starlight's variables to the tokens below.
+ */
+
+/* The fonts (self-hosted, latin), as the website's @font-face rules.
+   font-display: optional: a font that arrives after the first paint waits
+   for the next page, so nothing moves; both are preloaded
+   (components/Head.astro). The build serves them from /_astro/ under hashed
+   names, cached for a year, as the website hashes its own. */
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('../fonts/instrument-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: optional;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../fonts/geist-mono.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* Light ([light] of signal.toml) */
+:root[data-theme='light'] {
+  --gh-bg: #f7f5f1;
+  --gh-surface: #ffffff;
+  --gh-surface-raised: #ffffff;
+  --gh-surface-sunken: #efece6;
+  --gh-hover: #efece6;
+  --gh-border: #d2ccc1;
+  --gh-divider: #e5e1d9;
+  --gh-border-strong: #8a8377;
+  --gh-rule: #1b1916;
+  --gh-text: #1b1916;
+  --gh-text-secondary: #47433d;
+  --gh-text-muted: #6b665e;
+  --gh-link: #1b1916;
+  --gh-focus: #c13c00;
+  --gh-accent: #f25000;
+  --gh-accent-hover: #ff6413;
+  --gh-primary: #cc4200;
+  --gh-primary-hover: #b83800;
+  --gh-on-primary: #ffffff;
+  --gh-accent-surface: #feece2;
+  --gh-accent-strong: #c13c00;
+  --gh-success: #1a6e3f;
+  --gh-success-surface: #e4f1e8;
+  --gh-success-text: #1a6e3f;
+  --gh-warning: #7d5300;
+  --gh-warning-surface: #faefd6;
+  --gh-warning-text: #7d5300;
+  --gh-danger: #b42318;
+  --gh-danger-surface: #f8e0e1;
+  --gh-danger-text: #b42318;
+  --gh-info: #1b1916;
+  --gh-info-surface: #efece6;
+  --gh-info-text: #1b1916;
+  --gh-term: #1f1d1a;
+  --gh-term-text: #ebe6dd;
+  --gh-term-muted: #a8a196;
+  --gh-shadow: #1b19161f;
+  --gh-backdrop: #1b1916b3;
+}
+
+/* Dark ([dark] of signal.toml) */
+:root {
+  --gh-bg: #22211e;
+  --gh-surface: #2a2926;
+  --gh-surface-raised: #2a2926;
+  --gh-surface-sunken: #1c1b19;
+  --gh-hover: #1c1b19;
+  --gh-border: #48463f;
+  --gh-divider: #393733;
+  --gh-border-strong: #7a766e;
+  --gh-rule: #f1ede6;
+  --gh-text: #f1ede6;
+  --gh-text-secondary: #d3cdc3;
+  --gh-text-muted: #a39d92;
+  --gh-link: #f1ede6;
+  --gh-focus: #ff7a3d;
+  --gh-accent: #ff5f1a;
+  --gh-accent-hover: #ff7533;
+  --gh-primary: #cc4200;
+  --gh-primary-hover: #b83800;
+  --gh-on-primary: #ffffff;
+  --gh-accent-surface: #3a1c0c;
+  --gh-accent-strong: #ff7a3d;
+  --gh-success: #6fd497;
+  --gh-success-surface: #233a2b;
+  --gh-success-text: #6fd497;
+  --gh-warning: #f0c56a;
+  --gh-warning-surface: #3a3020;
+  --gh-warning-text: #f0c56a;
+  --gh-danger: #ff8a7a;
+  --gh-danger-surface: #3a1218;
+  --gh-danger-text: #ff8a7a;
+  --gh-info: #f1ede6;
+  --gh-info-surface: #1c1b19;
+  --gh-info-text: #f1ede6;
+  --gh-term: #171614;
+  --gh-term-text: #ebe6dd;
+  --gh-term-muted: #a39d92;
+  --gh-shadow: #00000066;
+  --gh-backdrop: #000000bf;
+}
+
+/* Print: Starlight prints in light mode (its print.css), so the tokens take
+   their [light] values in either mode; code blocks print their well. */
+@media print {
+  :root,
+  :root[data-theme] {
+    --gh-bg: #f7f5f1;
+    --gh-surface: #ffffff;
+    --gh-surface-raised: #ffffff;
+    --gh-surface-sunken: #efece6;
+    --gh-hover: #efece6;
+    --gh-border: #d2ccc1;
+    --gh-divider: #e5e1d9;
+    --gh-border-strong: #8a8377;
+    --gh-rule: #1b1916;
+    --gh-text: #1b1916;
+    --gh-text-secondary: #47433d;
+    --gh-text-muted: #6b665e;
+    --gh-link: #1b1916;
+    --gh-focus: #c13c00;
+    --gh-accent: #f25000;
+    --gh-accent-hover: #ff6413;
+    --gh-primary: #cc4200;
+    --gh-primary-hover: #b83800;
+    --gh-on-primary: #ffffff;
+    --gh-accent-surface: #feece2;
+    --gh-accent-strong: #c13c00;
+    --gh-success: #1a6e3f;
+    --gh-success-surface: #e4f1e8;
+    --gh-success-text: #1a6e3f;
+    --gh-warning: #7d5300;
+    --gh-warning-surface: #faefd6;
+    --gh-warning-text: #7d5300;
+    --gh-danger: #b42318;
+    --gh-danger-surface: #f8e0e1;
+    --gh-danger-text: #b42318;
+    --gh-info: #1b1916;
+    --gh-info-surface: #efece6;
+    --gh-info-text: #1b1916;
+    --gh-term: #1f1d1a;
+    --gh-term-text: #ebe6dd;
+    --gh-term-muted: #a8a196;
+    --gh-shadow: #1b19161f;
+    --gh-backdrop: #1b1916b3;
+  }
+  .expressive-code {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* The well prints light, but Expressive Code colors the code by
+     data-theme: --0 is the dark theme's color, --1 the light one's (the
+     order of the themes in astro.config). Printed, the code takes the light
+     theme's in either mode, as the well does. */
+  :root .expressive-code .ec-line :where(span[style^='--']:not([class])) {
+    color: var(--1, inherit);
+    background-color: var(--1bg, transparent);
+    font-style: var(--1fs, inherit);
+    font-weight: var(--1fw, inherit);
+    text-decoration: var(--1td, inherit);
+  }
+}
+
+/* Shape ([shape] of signal.toml), the same in both modes */
+:root {
+  --gh-font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    'Noto Sans', sans-serif;
+  --gh-font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', 'Cascadia Mono', Menlo,
+    Consolas, 'DejaVu Sans Mono', monospace;
+  --gh-text-xs: 0.75rem;
+  --gh-text-sm: 0.8125rem;
+  --gh-text-md: 0.9375rem;
+  --gh-text-lg: 1.0625rem;
+  --gh-text-title: 1.1875rem;
+  --gh-text-xl: clamp(1.375rem, 1.1rem + 1.1vw, 1.75rem);
+  --gh-text-2xl: clamp(1.875rem, 1.45rem + 1.8vw, 2.5rem);
+  --gh-text-label: 0.8125rem;
+  --gh-leading: 1.55;
+  --gh-leading-tight: 1.2;
+  --gh-leading-display: 1.05;
+  --gh-tracking-tight: -0.015em;
+  --gh-tracking-display: -0.025em;
+  --gh-weight-regular: 400;
+  --gh-weight-medium: 500;
+  --gh-weight-strong: 600;
+  --gh-weight-bold: 650;
+  --gh-header-height: 3.75rem;
+  --gh-radius-sm: 0.3125rem;
+  --gh-radius: 0.5rem;
+  --gh-border-width: 0.0625rem;
+  --gh-border-thick: 0.125rem;
+  --gh-rule-signal: 0.125rem;
+  --gh-focus-ring: 0.125rem;
+  --gh-focus-offset: 0.125rem;
+  --gh-control-height: 2.25rem;
+  --gh-duration-fast: 90ms;
+  --gh-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Wider than Starlight's 45rem, closer to the website's pages */
+  --sl-content-width: 64rem;
+}
+
+/* Starlight's variables, both modes: the tokens above take the mode's values */
+:root,
+:root[data-theme='light'] {
+  --sl-font: var(--gh-font-sans);
+  --sl-font-mono: var(--gh-font-mono);
+
+  /* The website's text size and leading */
+  --sl-text-body: var(--gh-text-md);
+  --sl-text-body-sm: var(--gh-text-sm);
+  --sl-text-code: var(--gh-text-sm);
+  --sl-text-code-sm: var(--gh-text-xs);
+  --sl-line-height: var(--gh-leading);
+  --sl-line-height-headings: var(--gh-leading-tight);
+  --sl-text-h1: var(--gh-text-2xl);
+  --sl-text-h2: var(--gh-text-xl);
+  --sl-text-h3: var(--gh-text-title);
+  --sl-text-h4: var(--gh-text-lg);
+  --sl-text-h5: var(--gh-text-md);
+
+  /* The gray scale, from the brightest text to the page */
+  --sl-color-white: var(--gh-text);
+  --sl-color-gray-1: var(--gh-text);
+  --sl-color-gray-2: var(--gh-text-secondary);
+  --sl-color-gray-3: var(--gh-text-muted);
+  --sl-color-gray-4: var(--gh-border-strong);
+  --sl-color-gray-5: var(--gh-border);
+  --sl-color-gray-6: var(--gh-surface-sunken);
+  --sl-color-gray-7: var(--gh-surface);
+  --sl-color-black: var(--gh-bg);
+
+  /* One signal orange; text on orange is white, on the deeper primary */
+  --sl-color-accent-low: var(--gh-accent-surface);
+  --sl-color-accent: var(--gh-accent);
+  --sl-color-accent-high: var(--gh-accent-strong);
+
+  /* Asides and badges in the website's tones: caution is the warning
+     tone, danger the danger one, success, and info (ink) for note and tip */
+  --sl-color-orange-low: var(--gh-warning-surface);
+  --sl-color-orange: var(--gh-warning);
+  --sl-color-orange-high: var(--gh-warning-text);
+  --sl-color-red-low: var(--gh-danger-surface);
+  --sl-color-red: var(--gh-danger);
+  --sl-color-red-high: var(--gh-danger-text);
+  --sl-color-green-low: var(--gh-success-surface);
+  --sl-color-green: var(--gh-success);
+  --sl-color-green-high: var(--gh-success-text);
+  --sl-color-blue-low: var(--gh-info-surface);
+  --sl-color-blue: var(--gh-info);
+  --sl-color-blue-high: var(--gh-info-text);
+  --sl-color-purple-low: var(--gh-info-surface);
+  --sl-color-purple: var(--gh-info);
+  --sl-color-purple-high: var(--gh-info-text);
+
+  --sl-color-text: var(--gh-text);
+  /* Links and the current item: the text's color (the orange rule marks
+     the current item) */
+  --sl-color-text-accent: var(--gh-text);
+  --sl-color-text-invert: var(--gh-bg);
+  --sl-color-bg: var(--gh-bg);
+  --sl-color-bg-nav: var(--gh-bg);
+  --sl-color-bg-sidebar: var(--gh-bg);
+  --sl-color-bg-inline-code: var(--gh-surface-sunken);
+  --sl-color-bg-accent: var(--gh-accent);
+  --sl-color-hairline-light: var(--gh-divider);
+  --sl-color-hairline: var(--gh-border);
+  --sl-color-hairline-shade: var(--gh-border);
+  --sl-color-backdrop-overlay: var(--gh-backdrop);
+  --sl-shadow-md: 0 0.75rem 2rem var(--gh-shadow);
+  --sl-shadow-lg: 0 0.75rem 2rem var(--gh-shadow);
+
+  --sl-nav-height: var(--gh-header-height);
+}
+
+body {
+  background: var(--gh-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--gh-primary);
+  color: var(--gh-on-primary);
+}
+
+:focus-visible {
+  outline: var(--gh-focus-ring) solid var(--gh-focus);
+  outline-offset: var(--gh-focus-offset);
+}
+
+/* The header: paper, a hairline at its bottom (Starlight draws it in the
+   hairline shade), the text's colors */
+header.header {
+  background: var(--gh-bg);
+  color: var(--gh-text);
+}
+
+/* The brand, as the website's lockup: the Rack mark with its fin in the
+   accent, the title in live text */
+.gh-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  color: var(--gh-text);
+  font-size: 1.1875rem;
+  font-weight: var(--gh-weight-bold);
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gh-logo {
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+/* The step is at 50rem, Starlight's header breakpoint; the website's lockup
+   steps at 40em, so between the two the docs' brand is the smaller one */
+@media (min-width: 50rem) {
+  .gh-brand {
+    font-size: 1.3125rem;
+  }
+  .gh-logo {
+    inline-size: 2rem;
+    block-size: 2rem;
+  }
+}
+
+.logo__accent,
+.icon__accent {
+  fill: var(--gh-accent);
+}
+
+/* The header's controls in the website's quiet control style: the
+   surface, a strong hairline, the radius */
+@media (min-width: 50rem) {
+  header.header button[data-open-modal] {
+    block-size: var(--gh-control-height);
+    border: var(--gh-border-width) solid var(--gh-border-strong);
+    border-radius: var(--gh-radius);
+    background-color: var(--gh-surface);
+    color: var(--gh-text-secondary);
+  }
+  header.header button[data-open-modal]:hover {
+    border-color: var(--gh-text);
+    color: var(--gh-text);
+  }
+}
+header.header button[data-open-modal] > kbd {
+  border-radius: var(--gh-radius-sm);
+  background-color: var(--gh-surface-sunken);
+  color: var(--gh-text-secondary);
+}
+starlight-theme-select label,
+.mobile-preferences label {
+  color: var(--gh-text-secondary);
+}
+starlight-theme-select label:hover {
+  color: var(--gh-text);
+}
+starlight-theme-select select {
+  block-size: var(--gh-control-height);
+  margin-inline: 0;
+  padding-block: 0;
+  border: var(--gh-border-width) solid var(--gh-border-strong);
+  border-radius: var(--gh-radius);
+  background-color: var(--gh-surface);
+  transition: border-color var(--gh-duration-fast) var(--gh-ease);
+}
+starlight-theme-select select:hover {
+  border-color: var(--gh-text);
+}
+starlight-theme-select .label-icon {
+  inset-inline-start: var(--sl-inline-padding);
+}
+starlight-theme-select .caret {
+  inset-inline-end: var(--sl-inline-padding);
+}
+starlight-theme-select option {
+  background-color: var(--gh-surface);
+  color: var(--gh-text);
+}
+/* The mobile menu's button: a quiet control, not a floating disc */
+:root {
+  --sl-menu-button-size: var(--gh-control-height);
+}
+.sl-menu-button,
+:root[data-theme='light'] .sl-menu-button {
+  border: var(--gh-border-width) solid var(--gh-border-strong);
+  border-radius: var(--gh-radius);
+  background-color: var(--gh-surface);
+  color: var(--gh-text);
+  box-shadow: none;
+}
+.sl-menu-button:has(~ :popover-open),
+:root[data-theme='light'] .sl-menu-button:has(~ :popover-open) {
+  border-color: var(--gh-text);
+  background-color: var(--gh-surface-sunken);
+}
+
+/* Icons of the website's set (src/icons) */
+.icon {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+  vertical-align: -0.125em;
+}
+
+/* Headings: h1 to h3 at full width, the website's weights and
+   tracking */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
+h1#_top {
+  font-weight: var(--gh-weight-strong);
+  line-height: var(--gh-leading-tight);
+  letter-spacing: var(--gh-tracking-tight);
+}
+.sl-markdown-content h1,
+h1#_top {
+  font-weight: var(--gh-weight-bold);
+  line-height: var(--gh-leading-display);
+  letter-spacing: var(--gh-tracking-display);
+}
+.sl-markdown-content :is(h4, h5, h6) {
+  letter-spacing: 0;
+}
+
+/* Links: plain, underlined at the hairline thickness, in the text's color;
+   the underline thickens on hover */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--gh-link);
+  text-decoration-thickness: var(--gh-border-width);
+  text-underline-offset: 0.18em;
+}
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--gh-link);
+  text-decoration-thickness: var(--gh-border-thick);
+}
+
+/* A link that leaves the site ends with the set's External icon */
+.sl-markdown-content a[href^='http']:not([href^='https://docs.ghostrack.io']):not(:where(.not-content *))::after {
+  content: '';
+  display: inline-block;
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  margin-inline-start: 0.2em;
+  vertical-align: -0.0625em;
+  background-color: currentColor;
+  -webkit-mask: url('../icons/external.svg') center / contain no-repeat;
+  mask: url('../icons/external.svg') center / contain no-repeat;
+}
+
+/* Inline code as the website's: Geist Mono on the sunken surface, no box */
+.sl-markdown-content :not(pre) > code {
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: var(--gh-radius);
+  background: var(--gh-surface-sunken);
+  font-size: max(0.875em, 0.75rem);
+  /* break-word, not the website's anywhere: in a table cell, anywhere
+     would let a column shrink to one character */
+  overflow-wrap: break-word;
+}
+.sl-markdown-content a code {
+  text-decoration: inherit;
+}
+
+/* Tables: hairlines, the head's labels muted in sentence case, as the
+   website's data tables */
+.sl-markdown-content table {
+  font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content :is(th, td) {
+  border-block-end: var(--gh-border-width) solid var(--gh-divider);
+}
+.sl-markdown-content thead th {
+  border-block: var(--gh-border-width) solid var(--gh-divider);
+  color: var(--gh-text-muted);
+  font-size: var(--gh-text-label);
+  font-weight: var(--gh-weight-medium);
+  line-height: var(--gh-leading-tight);
+  vertical-align: bottom;
+}
+
+/* The sidebar: the other pages in the secondary text, the current page in
+   the text at the strong weight with the orange rule at its start edge,
+   as the website's subnav */
+.sidebar-content a {
+  border-radius: 0;
+  color: var(--gh-text-secondary);
+  font-weight: var(--gh-weight-medium);
+}
+.sidebar-content a:hover,
+.sidebar-content a:focus {
+  color: var(--gh-text);
+}
+.sidebar-content [aria-current='page'],
+.sidebar-content [aria-current='page']:hover,
+.sidebar-content [aria-current='page']:focus {
+  color: var(--gh-text);
+  background-color: transparent;
+  font-weight: var(--gh-weight-strong);
+  box-shadow: inset var(--gh-rule-signal) 0 var(--gh-accent);
+}
+.sidebar-content ul ul li {
+  border-inline-start-color: var(--gh-divider);
+}
+/* Group labels: small, muted, in sentence case */
+.sidebar-content .group-label .large {
+  color: var(--gh-text-muted);
+  font-size: var(--gh-text-label);
+  font-weight: var(--gh-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sidebar-content summary:hover .group-label .large {
+  color: var(--gh-text);
+}
+.sidebar-content summary .caret {
+  color: var(--gh-text-muted);
+}
+
+/* On this page: the heading a small muted label; the current section in
+   the text with the orange rule, the others in the secondary text */
+.right-sidebar-panel h2,
+#starlight__on-this-page {
+  color: var(--gh-text-muted);
+  font-size: var(--gh-text-label);
+  font-weight: var(--gh-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.right-sidebar-panel nav a {
+  border-radius: 0;
+  color: var(--gh-text-secondary);
+}
+.right-sidebar-panel nav a:hover {
+  color: var(--gh-text);
+}
+.right-sidebar-panel nav a[aria-current='true'] {
+  color: var(--gh-text);
+  font-weight: var(--gh-weight-strong);
+  box-shadow: inset var(--gh-rule-signal) 0 var(--gh-accent);
+}
+/* The mobile one's toggle as a quiet control */
+mobile-starlight-toc .toggle {
+  border: var(--gh-border-width) solid var(--gh-border-strong);
+  border-radius: var(--gh-radius);
+  background-color: var(--gh-surface);
+  color: var(--gh-text-secondary);
+}
+mobile-starlight-toc details[open] .toggle,
+mobile-starlight-toc details .toggle:hover {
+  border-color: var(--gh-text);
+  color: var(--gh-text);
+}
+
+/* Tabs: the secondary text, the current one in the text over the orange
+   rule, as the website's tabs */
+starlight-tabs [role='tablist'] {
+  border-block-end: var(--gh-border-width) solid var(--gh-border);
+}
+starlight-tabs .tab > [role='tab'] {
+  color: var(--gh-text-secondary);
+  font-weight: var(--gh-weight-medium);
+  box-shadow: none;
+}
+starlight-tabs .tab > [role='tab']:hover {
+  color: var(--gh-text);
+}
+starlight-tabs .tab [role='tab'][aria-selected='true'] {
+  color: var(--gh-text);
+  font-weight: var(--gh-weight-strong);
+  box-shadow: inset 0 calc(var(--gh-rule-signal) * -1) var(--gh-accent);
+}
+
+/* Badges as the website's: the tone's surface and text, one small radius,
+   the text's font in sentence case */
+.sl-badge {
+  border: 0;
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-sans);
+  font-weight: var(--gh-weight-strong);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root,
+:root[data-theme='light'] {
+  --sl-badge-default-bg: var(--gh-accent-surface);
+  --sl-badge-default-text: var(--gh-accent-strong);
+  --sl-badge-note-bg: var(--gh-info-surface);
+  --sl-badge-note-text: var(--gh-info-text);
+  --sl-badge-tip-bg: var(--gh-info-surface);
+  --sl-badge-tip-text: var(--gh-info-text);
+  --sl-badge-success-bg: var(--gh-success-surface);
+  --sl-badge-success-text: var(--gh-success-text);
+  --sl-badge-caution-bg: var(--gh-warning-surface);
+  --sl-badge-caution-text: var(--gh-warning-text);
+  --sl-badge-danger-bg: var(--gh-danger-surface);
+  --sl-badge-danger-text: var(--gh-danger-text);
+}
+
+/* Asides as the website's notices: the tone's surface, one radius, no
+   rule at the start; the title in the text, the icon in the tone's color */
+.starlight-aside {
+  border: 0;
+  border-radius: var(--gh-radius);
+  color: var(--gh-text);
+}
+.starlight-aside__title {
+  color: var(--gh-text);
+  font-size: var(--gh-text-md);
+  font-weight: var(--gh-weight-bold);
+}
+.starlight-aside__content a {
+  color: var(--gh-text);
+}
+.starlight-aside--note,
+.starlight-aside--tip {
+  --gh-tone: var(--gh-info);
+  --gh-aside-icon: url('../icons/info.svg');
+}
+.starlight-aside--caution {
+  --gh-tone: var(--gh-warning);
+  --gh-aside-icon: url('../icons/warning.svg');
+}
+.starlight-aside--danger {
+  --gh-tone: var(--gh-danger);
+  --gh-aside-icon: url('../icons/error.svg');
+}
+/* Starlight's own aside icon is replaced by the set's, in one color (in a
+   notice the accent takes the tone's color) */
+.starlight-aside__icon {
+  color: var(--gh-tone);
+  background-color: currentColor;
+  -webkit-mask: var(--gh-aside-icon) center / contain no-repeat;
+  mask: var(--gh-aside-icon) center / contain no-repeat;
+}
+.starlight-aside__icon > * {
+  display: none;
+}
+
+/* Steps: the numbers at the strong weight, their rule a hairline */
+.sl-steps > li::before {
+  font-weight: var(--gh-weight-strong);
+}
+
+/* Previous and next: flat hairline panels */
+.pagination-links a {
+  border: var(--gh-border-width) solid var(--gh-border);
+  border-radius: var(--gh-radius);
+  background: var(--gh-surface);
+  color: var(--gh-text-muted);
+  box-shadow: none;
+}
+.pagination-links a:hover {
+  border-color: var(--gh-border-strong);
+}
+.pagination-links .link-title {
+  color: var(--gh-text);
+  font-size: var(--gh-text-xl);
+  font-weight: var(--gh-weight-strong);
+  letter-spacing: var(--gh-tracking-tight);
+}
+
+/* Home page: two calls to action and the cards */
+/* No hero image: one column, the title on one line, less space around it */
+.hero .copy > h1 {
+  max-width: none;
+}
+@media (min-width: 50rem) {
+  .hero {
+    grid-template-columns: 100%;
+    padding-block: 2rem 0.5rem;
+  }
+}
+.sl-link-button {
+  border-radius: var(--gh-radius);
+  font-weight: var(--gh-weight-strong);
+}
+.hero .sl-link-button.primary,
+.sl-link-button.primary {
+  background: var(--gh-primary);
+  border-color: var(--gh-primary);
+  color: var(--gh-on-primary);
+}
+.hero .sl-link-button.primary:hover,
+.sl-link-button.primary:hover {
+  background: var(--gh-primary-hover);
+  border-color: var(--gh-primary-hover);
+  color: var(--gh-on-primary);
+}
+.sl-link-button.secondary,
+.sl-link-button.minimal {
+  border-color: var(--gh-border-strong);
+  background: var(--gh-surface);
+  color: var(--gh-text);
+}
+.sl-link-button.secondary:hover,
+.sl-link-button.minimal:hover {
+  border-color: var(--gh-text);
+  color: var(--gh-text);
+}
+
+/* The cards: hairline panels on the surface, one radius; each keeps its
+   icon */
+.gh-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.gh-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: var(--gh-border-width) solid var(--gh-border);
+  border-radius: var(--gh-radius);
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  text-decoration: none;
+  transition: border-color var(--gh-duration-fast) var(--gh-ease);
+}
+.sl-markdown-content .gh-card {
+  text-decoration: none;
+}
+.gh-card:hover {
+  border-color: var(--gh-border-strong);
+}
+.gh-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--gh-text-title);
+  font-weight: var(--gh-weight-bold);
+  letter-spacing: var(--gh-tracking-tight);
+  line-height: var(--gh-leading-tight);
+}
+.gh-card__icon {
+  font-size: 1.25rem;
+}
+.gh-card__body {
+  color: var(--gh-text-secondary);
+}
+.sl-markdown-content .gh-cards {
+  margin-block-start: 1rem;
+}

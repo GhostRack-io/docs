@@ -1,0 +1,16 @@
+---
+// Starlight's head, then the website's two fonts preloaded as the website
+// does them (crossorigin, as a font is fetched). The fonts are built into
+// /_astro/ under hashed names, which the origin serves with a year's
+// immutable cache; theme.css's @font-face rules name the same files, so a
+// preload and its face are one request. font-display: optional draws a
+// font that is not there for the first paint on the next page only, so
+// the preload makes the first page the one.
+import Default from '@astrojs/starlight/components/Head.astro';
+import instrumentSans from '../fonts/instrument-sans.woff2?url';
+import geistMono from '../fonts/geist-mono.woff2?url';
+---
+
+<Default />
+<link rel="preload" href={instrumentSans} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={geistMono} as="font" type="font/woff2" crossorigin />

@@ -1,0 +1,1326 @@
+---
+title: Managing instances
+description: Power, console, reinstall, resize and delete GhostRack instances on the website or with ghost.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## The website
+
+Signed out, the website shows the capacity on offer (**Capacity**),
+**About** and how to log in. Signed in:
+
+- its header links **Capacity**, **Instances**, **Backups**, **Billing**,
+  **Provider** and **Support**;
+- an account menu at the right has **Account**, **Notices**, **Activity**,
+  a theme switch (**Light** or **Dark**; the website starts dark) and
+  **Log out**;
+- the footer links **Status**, which shows how the platform is doing.
+
+Every account can rent instances and host them too. For an account without
+hosts, the **Provider** page lists the steps that add one. Times show in your
+browser's time zone. How amounts are rounded, and what works on a phone, is
+in the [FAQ](/reference/faq/#how-are-amounts-rounded).
+
+## Listing and inspecting instances
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+**Instances** lists your newest instances, 50 at a time, by name. An
+instance's page (`/instances/INSTANCE_ID`) has the tabs **Overview**,
+**Usage**, **Mesh**, **Backups**, **Activity**, **Console** and
+**Settings**.
+
+- The **State** column shows an icon for each state: running, stopped,
+  provisioning, pending payment, deleting, failed and deleted each have a
+  shape of their own, in the state's colour. A job under way (a creation,
+  an upgrade, a restore, a backup) shows a turning icon in its place, a
+  still one when your system asks for reduced motion. Hovering over the
+  icon, or reaching it with the keyboard, shows the state in words, and the
+  job with its step; screen readers read the same words.
+- The list leaves the creation time and the traffic price to the instance's
+  own page, so its columns are the instance, its CPU load now, its state,
+  address, vCPUs, RAM, disk, price a month, location and system. The price a
+  month is the instance's monthly estimate, the same total as its **Usage**
+  tab's: what it was charged over the past 30 days, averaged, with its kept
+  backups, updated once a day, more often in its first day, and when a
+  backup or its billing changes. A new instance shows its price until its
+  first estimate, and a deleted or failed one its price. Beside each
+  instance's name are its [tags](#tags), each a link to the instances that
+  carry it. A shared IP instance's address comes with the public port its
+  SSH is reached on (`203.0.113.7:1021`), the one its connect command uses,
+  and its copy button copies both.
+- The filters above the list narrow it to a state (or every state, deleted
+  instances too), a location, a provider, a host type (cloud or home), a
+  system, a tag (each with how many of your instances carry it), or names
+  that start with what you type (an instance's name is its hostname until
+  you rename it). Each offers only what your current instances use. They
+  apply as soon as one changes; a start that no name can have, such as one
+  with a space or an underscore, simply lists none.
+- The list is in the order of the instances' names, from A, until you choose
+  another. The **Instance**, **vCPU** and **Price / m** headers sort it by
+  the name, the size (vCPUs, then RAM, then disk) or the monthly estimate,
+  as the column shows it, and a second click turns the order round. The
+  **Sort by** and **Order** filters do the same on a phone, where the list
+  shows no headers, and **Sort by** can also sort by the creation time. Each
+  sort starts its own way: names from A, the largest, the costliest and the
+  newest first. Instances that tie follow each other by their creation time
+  in the same direction.
+- Sorting by price works out what each instance pays at every read, so it
+  is there for accounts of up to 10,000 current instances; with more, the
+  list says so and links to it sorted by name.
+- The page's address keeps the filters and the sort, so a link or the back
+  button brings the same list back, and the list's updates keep them too.
+  When the filters hide every instance, the list says which ones did and
+  links to the list without them.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance list
+ghost instance list --state stopped --state failed
+ghost instance list --busy --location eu-fra
+ghost instance list --home --image ubuntu-24.04 --sort price --asc
+ghost instance list --name web --sort name
+ghost instance list --tag env:prod --tag web
+ghost instance get <INSTANCE_UUID>
+```
+
+`instance list` prints one line per instance: its ID, name, its tags when
+any instance listed has some, state, the job running on it with its progress when there is one, public IPv4
+address, location, image, and size.
+
+- The list shows the newest 500 instances that are not deleted. It can be
+  narrowed and sorted:
+  - `--state` keeps the instances in a state: `running`, `stopped`,
+    `provisioning`, `pending_payment`, `deleting`, `failed` or `deleted`.
+    It can be given more than once; deleted instances are listed only when
+    one of them is `deleted`. The state is the one the instance has stored:
+    an instance a restore is rebuilding, which shows as provisioning, keeps
+    its running or stopped state, and `--busy` finds it.
+  - `--busy` keeps the instances with any job under way (a creation, an
+    upgrade, a restore, a backup, …).
+  - `--location` keeps those in a location (its slug, as `ghost catalog
+    locations` shows it), `--provider` those of a provider (its alias, `gh-…`),
+    `--home` or `--cloud` those on home or cloud hosts, `--image` those
+    whose disk holds an image (or that run a stock container image), and
+    `--name` those whose name (the one the list shows, the hostname until
+    you rename the instance) starts with what follows, in any case.
+  - `--tag` keeps the instances that carry a tag; given more than once (at
+    most five times), those that carry every one of them.
+  - `--sort` orders them by `age` (the default), `price` (the price a
+    month the instance pays now: its base price with any price change in
+    effect, a home instance's gateway and an address; for an account of up
+    to 10,000 current instances, or 10,000 in all when the deleted ones are
+    listed too), `estimate` (the monthly estimate the website's list
+    shows, and the price for an instance without one; as many instances as
+    `price`), `size` (vCPUs, then RAM, then disk) or `name`, the newest,
+    costliest, largest or last name first; `--asc` turns the order round.
+    Instances that tie follow each other by their creation time in the same
+    direction.
+- The API takes the same as `state` (repeated), `busy`, `location`,
+  `provider`, `mode` (`home_gateway` or `cloud_routed`), `image`,
+  `name`, `tag` (repeated), `sort` and `order` (`asc` or `desc`) on
+  `GET /v1/instances`, a page at a time after the instance `before` names,
+  in the list's order. Until October 2026 `sort=price` was the base price
+  an instance was rented at. `GET /v1/instances/providers`,
+  `/v1/instances/locations`, `/v1/instances/systems` and
+  `/v1/instances/tags` list what the filters can take: what your current
+  instances use.
+
+</TabItem>
+</Tabs>
+
+### The Overview tab
+
+- **Graphs** of the instance's CPU, RAM, traffic and disk over the last hour,
+  24 hours, 7 or 30 days, and longer once the instance is that old
+  (`?range=7d`). Traffic comes from the meter that bills it. A break in a
+  line is time nothing was measured, such as while the instance was
+  stopped. The graphs refresh every 5 minutes, and each has a button to
+  refresh it at once. Choosing a range changes the graphs in place.
+- **Details**: its [tags](#tags), its operating system, size, disk use
+  (and snapshot use with a snapshot space), location and provider, network (a
+  cloud host, or the gateway of a home host), its bandwidth limit, firmware,
+  when it was created and since when it is billed, the balance it reserves,
+  and its ID.
+- **Hardware**: what its host's offering shows (the CPU model and its host's CPU score,
+  the memory's type and speed, the root disk's RAID and the disks, and the
+  CPU, RAM and PCIe inventory), its [peak disk I/O limits](/reference/hypervisor-config/#guest-root-disk-io-limits), and a link to rent another instance like it
+  while that offering is listed, or **Sold out**.
+- **Price**: its prices; the gateway's only for a home instance, the
+  address's for a cloud instance whose provider charges for it.
+- **cloud-init**: how cloud-init in the instance ended the latest boot: done,
+  done with warnings (degraded), failed with errors, or not reported yet. A
+  boot with warnings or errors lists what cloud-init reported.
+- For a [container instance](/using/rent/#renting-a-container-instance),
+  **Details** names its image in place of the operating system (a stock
+  image by its name; your own as you named it, with the digest its tag was
+  pinned to), its container's status and its restart policy, and there is
+  no cloud-init:
+  - **Running**; **Restarting at** a time, while its restart policy waits
+    to start it again after an exit; or **Stopped**;
+  - how often it was started again since it was last started, and how its
+    process last ended: its exit code or the signal that ended it, and why;
+  - the restart policy: **Always restart**, **Restart on failure** or
+    **Never restart**, what happens when the process exits by itself.
+- For a home instance, **Gateway traffic**; see
+  [Gateway traffic of a home instance](/using/networking/#gateway-traffic-of-a-home-instance).
+
+### HTTP proxy domains
+
+In **Settings → HTTP proxy**, choose **Add domain** or **Edit** beside an
+existing domain. Each card's **Save** changes only that domain. **Cancel**
+restores its saved settings and closes the editor; on a new card it discards
+the draft. The address preview follows the subdomain as you type.
+
+**HTTP** connects to the app's HTTP port and accepts an optional `Host` header
+override. **HTTPS passthrough** requires your hostname and a direct DNS-only
+CNAME to the managed target shown on the card. The CNAME preview appears before
+you save, and the saved record stays visible. The app must serve its matching
+TLS certificate; the detailed [networking instructions](/using/networking/)
+cover certificate and DNS requirements. Shared IP proxies use an incoming TCP
+forward; the status names its final guest port.
+
+The default active limit is ten domains per instance. Separately, your account
+may reserve 100 names on each gateway across its instances. Removed names stay
+reserved to protect old links and cookies, so removing one does not free that
+budget. You can reuse a name already reserved to your account, including after
+an operator lowers the limit. A move to a gateway with no room marks affected
+domains as conflicts while the instance completes its move.
+
+### What `ghost instance get` shows
+
+`instance get`, and `--json` for either command, show all of an instance:
+
+- its size (vCPUs, RAM, and root disk), firmware, location, provider, and host
+  mode;
+- `image`: the image its root disk now holds, which after a restore is the
+  backup's;
+- `active_job`, while a job runs on the instance or one of its backups: the
+  job's kind, current step, and progress. It names the job that holds the
+  instance, such as a restore, rather than a backup deletion that runs beside
+  it;
+- `last_restore`, the newest backup restored over the instance, and
+  `restored_from_backup_id`, the backup the instance was created from;
+- `name`, what the website and `ghost` call the instance, and `hostname`, the
+  hostname GhostRack set in the instance's system at its creation or last
+  reinstall;
+- `tags`, its [tags](#tags), sorted, left out when it has none, and
+  `redundant_tags`, those of them that are [redundant](#redundant-tags);
+- `guest_initialization`, what cloud-init in the instance reported of its
+  latest boot: `done`, `degraded` or `error`, with its messages and when it
+  came;
+- for a deleted instance, when it was deleted (`deleted_at`) and when its
+  billing ended (`billing_ended_at`).
+
+### Names instead of IDs
+
+```sh
+ghost instance rename <INSTANCE_UUID> shop
+ghost instance delete shop --yes
+```
+
+- Every command that takes an instance's ID also takes its name, as
+  `instance list` shows it, in any case. `ghost instance delete shop --yes`
+  first prints the ID the name stands for. A name two instances share needs
+  the ID.
+- `instance rename` gives an instance another name, by the rules of a
+  hostname: a lowercase RFC 1123 hostname of at most 253 bytes.
+- A rename changes only what the website and `ghost` show, at once and
+  without a job, in any state but deleted; the instance's system and its
+  hostname stay as they are. A reinstall's `--hostname` changes the hostname
+  and leaves the name.
+
+### Tags
+
+Tags are your own labels for grouping instances, such as `env:prod`,
+`team-a` or `client-a`, which the instance list and the backup list filter
+by.
+
+```sh
+ghost instance tag <INSTANCE_UUID> add env:prod team-a
+ghost instance tag web-1 remove team-a
+ghost instance tags
+ghost instance list --tag env:prod
+```
+
+- A tag is 1 to 32 lowercase letters, digits, hyphens, underscores, dots and
+  colons. A tag in capitals, such as `Prod`, is refused rather than changed,
+  so a tag reads as you typed it. An instance carries at most 20, each once.
+- Only you and the platform's operators see an instance's tags. They are
+  never sent to its host, never shown to its provider, and never part of a
+  public page.
+- `instance tag` adds or removes tags at once, without a job, in any state
+  but deleted. Adding a tag the instance has, or removing one it lacks,
+  changes nothing. On the website the instance's **Settings** tab lists its
+  tags, each with a button that removes it, and has a field that adds some,
+  separated by commas or spaces.
+- `instance tags` lists your tags, each with how many of your instances that
+  are not deleted carry it, the first 500 in alphabetical order; the
+  instance list's **Tag** filter offers the same.
+- A reinstall, an upgrade, a restore over the instance and a gateway change
+  keep its tags. A deleted instance keeps them too, so its backups still
+  list under them. An instance created from a backup starts with the tags
+  the backup's instance carries then, unless the creation names others (see
+  [Renting an instance](/using/rent/#image-hostname-and-first-boot)).
+- The API changes them with `POST /api/mut/v1/instances/{id}/tags`, whose
+  body names the tags to `add` and to `remove`, and lists them with
+  `GET /v1/instances/tags`.
+
+### Redundant tags
+
+Two instances you run for redundancy, a pair of web servers or a database
+and its replica, help only if they do not fail together. GhostRack fills
+one host before the next, so without a hint both would usually land on the
+same host. Marking a tag they share redundant keeps them on different
+hosts.
+
+```sh
+ghost instance tag redundant web on
+ghost instance tag redundant web off
+```
+
+- A new instance that carries a redundant tag goes to a host of its
+  offering that runs none of your other instances with that tag, filling
+  the others as before. When every host of the offering with room already
+  runs one, the creation is refused with the tag named, and a larger
+  offering, or one at another location, may have a host left.
+- Each redundant tag is its own group: `web` and `db` spread
+  independently, and an instance that carries both is kept apart from the
+  instances of each. Tags without the flag, and other accounts' instances,
+  place as before.
+- An instance counts while it is not deleted (a failed one while its host
+  still holds it), so deleting one frees its host for the next. The hosts
+  are different machines, which may still be of the same provider and at
+  the same location.
+- An instance created from a backup, or a restore into a new instance,
+  places the same way, with the tags it starts with. An upgrade stays on
+  its host and is not checked.
+- Marking a tag is refused while two of its instances share a host, and
+  so is adding a redundant tag to an instance on the host of another that
+  carries it; the refusal names the instances, and nothing changes.
+  Clearing the flag and removing a tag always work.
+- A tag can be marked once one of your instances carries it. The flag
+  stays when those instances go, for the next one. An account has at most
+  500 redundant tags.
+- `instance tags` shows which tags are redundant, and lists every
+  redundant tag, also one that none of your instances carries now (with
+  0), so a flag you no longer need can be found and cleared. On the
+  website a redundant tag's chips carry a server's icon. The **Tags**
+  page, linked from **Instances**, lists every tag with how many
+  instances carry it and its switch; the **Instances** page filtered by
+  a tag has the switch too, beside the filter.
+- The API sets the flag with
+  `POST /api/mut/v1/instances/tags/{tag}/redundant` and the body
+  `{"redundant": true}` (or `false`), the tag's colons written `%3A`.
+
+## Power
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The power buttons, in the instance's header above every tab, follow its
+state: **Stop**, **Reboot** and **Reset** while it runs, **Start** while it is
+stopped.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance power <INSTANCE_UUID> stopped --wait
+ghost instance power <INSTANCE_UUID> running --wait
+ghost instance power <INSTANCE_UUID> reboot --wait
+ghost instance power <INSTANCE_UUID> reset --wait
+```
+
+</TabItem>
+</Tabs>
+
+:::caution
+A stopped instance is still billed; see
+[A stopped instance still bills](/start/pricing/#while-an-instance-exists).
+:::
+
+| Action | What it does |
+| --- | --- |
+| Stop (`stopped`) | Asks the instance's operating system to shut down, again every five seconds while it runs, and forces it off if it has not after two minutes |
+| Reboot (`reboot`) | Does the same and starts the instance again, keeping its address, so an instance whose system ignores the request is rebooted all the same, up to about two minutes later. It finishes once the operating system starts, which can be a little before SSH answers |
+| Reset (`reset`) | Forces the instance off at once, without asking it, as a reset button does, and starts it again like a reboot |
+| Start (`running`) | Starts a stopped instance |
+
+- A reset is the way to recover an instance that hangs.
+- An instance that starts no operating system within five minutes fails the
+  reboot or reset with `guest_boot_timeout`, and keeps running.
+- An instance that is paused, or that never got as far as starting its operating
+  system, cannot act on the request and is forced off at once.
+- A stopped instance cannot be rebooted or reset: GhostRack answers the
+  request with `instance_stopped`.
+- When its host's provider raises the RAM per hardware thread, the instance gets the
+  larger RAM at its next reboot or start from the website or `ghost`; a
+  reboot from inside a VM keeps the RAM it has.
+
+:::danger[A reset loses unwritten data]
+Whatever the instance's system had not written to its disk is lost in a
+reset.
+:::
+
+### A state the instance is in already
+
+Asking for the state an instance is in already, `running` for a running
+instance or `stopped` for a stopped one, sends nothing to the host: the answer
+is a job that has already succeeded, whose result says `changed: false`, and
+`--wait` returns at once.
+
+An instance counts as running only when its system has reported a reading
+since its last power change, reinstall, upgrade, or restore. Otherwise
+`running` goes to the host, which starts an instance whose system powered
+itself off. A reboot always goes to the host.
+
+### On the website
+
+Every action stays on its page and shows its progress in place, without
+reloading the page. Stopping, rebooting, deleting, reinstalling, upgrading,
+restoring and resetting ask for your confirmation first.
+
+## Console
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The **Console** tab opens at the newest lines and follows new output by
+itself, about every five seconds, while you are scrolled to the end; **Pause
+updates** holds it still while you read.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance console-log <INSTANCE_UUID>
+```
+
+It prints at most the last 64 KiB the host sent (`--bytes N` for less), and
+then on stderr when the host sent it and whether older output precedes it.
+`--json` has the output as the instance's system wrote it.
+
+</TabItem>
+</Tabs>
+
+The console shows the end of what the instance's system wrote to its serial
+console: the boot messages of its kernel and system, a kernel panic,
+cloud-init's result, or why a system does not come up.
+
+- The host sends it within about ten seconds of the instance's system writing
+  it.
+- It is shown without the escape sequences that color or restyle a terminal.
+- Once the platform has started the instance again, for a reset, a reboot, a
+  stop and start, an upgrade, a reinstall or a restore, the output is what the
+  instance's system wrote since. The end of what it wrote before, at most 64 KiB too,
+  comes first, above the line
+  `--- the platform started the instance again here ---` (`previous_boot` in
+  `--json`). A long boot therefore does not push out the kernel panic you reset it
+  for.
+
+### The live console
+
+The live console is the instance's serial console as it runs, over SSH: you
+can watch a boot as it happens, answer a prompt the system stopped at, and
+log in when its network, its firewall or its SSH server keeps you out. It is
+there for virtual machines; a container instance has none, and its output is
+in [its logs](/using/rent/#reading-a-containers-logs).
+
+With ghost:
+
+```sh
+ghost instance console <INSTANCE_UUID>
+```
+
+ghost runs your system's `ssh` in two steps. The first goes to the
+console server, whose host key ghost checks against the one it was built
+with, so even the first connection is checked. That server only passes the
+connection on to the second: the console's own SSH server, which runs on the
+instance's host and lets in only you. The connection is encrypted from your
+`ssh` to that host, so the platform in between neither sees nor types what
+you do. The host's own key is the host's alone: ghost keeps it the first
+time you connect and checks it from then on, and if it ever changes, ghost
+shows both fingerprints and does not connect. The instance can be named by
+its name too.
+
+With plain `ssh`, the console server is the jump host and the instance's ID
+is the user name on both steps:
+
+```sh
+ssh -J <INSTANCE_UUID>@console.ghostrack.io:2222 <INSTANCE_UUID>@<INSTANCE_UUID>
+```
+
+The console server's host key is an Ed25519 key with the fingerprint
+`SHA256:kp6RsL9ErACM8gR1TJkQtl2PlkGkB1rPE7clCq5NVmk`. `ghost instance
+console` checks it for you; if plain `ssh` shows another fingerprint for it,
+it is safest not to go on. Plain `ssh` asks about the host's own key the
+first time, as for any new server; `ghost instance get` shows it as
+`console_host_key`.
+
+The console lets in a key you saved on your account
+([SSH keys](/accounts/#ssh-keys)), added with your account key's signature,
+for your own instances: `ssh` offers the keys of your SSH agent or `~/.ssh`
+as it does for any server. Any other key, or a name that is not one of your
+instances, gets the same `Permission denied (publickey)` after a second,
+whatever the reason: checking `ghost account ssh-keys list` and naming the
+instance by its ID usually finds it. After 10 refused connections from one
+address in 15 minutes, that address is refused until those 15 minutes have
+passed; a connection that logs in counts none, however many keys it tried
+first. Each key `ssh` offers that the console does not take costs a second,
+so with many keys in your SSH agent it helps to name the saved one with
+`-o IdentitiesOnly=yes -i ~/.ssh/<KEY>`.
+
+A host whose provider has not updated its agent yet does not open its
+console: the connection says the host's agent needs an update.
+
+The session starts with a short banner and the last screen of the console
+log, so a system that already stopped at a prompt shows it, then follows the
+console live.
+
+**Logging in.** The console reaches the system's own `login:` prompt, which
+asks for a password you set in the instance yourself (with `passwd`, say):
+the platform sets none, and root has no password unless you give it one.
+Without one, [resetting the SSH access](#if-you-cant-reach-your-instance-over-ssh)
+or a [rescue boot](#rescue-boot) is the way back in.
+
+**The menu.** `Ctrl-]` followed by a key opens it; `Ctrl-]` itself never
+reaches the instance:
+
+| After `Ctrl-]` | What it does |
+| --- | --- |
+| `.` or `q` | Disconnects. |
+| `b` | Sends a break to the serial port. A Linux system with magic SysRq turned on takes it as SysRq, and the next key chooses the command. |
+| `r` | Resets the instance, as its reset button would, once you type `yes`. |
+| `p` | Powers it off and on again, a stop and then a start, once you type `yes`; the console attaches again when it runs. |
+| `?` | Shows the menu. |
+
+A reset and a power cycle are the instance's own [power](#power) actions:
+the same rules apply (a hold, a job under way, the daily job limit), and they
+show in the **Activity** tab as jobs you started. A power cycle is two jobs,
+and a hold lets a stop through but not a start, so a power cycle whose start
+would be refused is refused before it stops anything.
+
+**What it shows, and who sees it.** What the console shows also goes into
+the console log, as anything the system writes to its console does; a
+password you type at a prompt is not shown, so it is not there either. The
+console's traffic passes through the instance's host and its provider's
+agent, as the instance's own traffic does: a provider is root on its host
+and can reach the same console. Typing secrets other than a password into
+the console is best avoided.
+
+**One session at a time.** A new session of an instance takes over from the
+one open, which is told so and closed; an account can have as many sessions
+open at once as it has instances, and a few more. A session ends after an
+hour without input or output either way, when the instance is stopped or
+deleted, and soon after the key it logged in with is removed from your
+account, so removing a key you no longer trust also ends what it opened;
+the reason is shown before the connection closes. A session also
+ends when the platform's console server restarts, during an update for
+example, which the **Activity** tab shows as a platform restart. Each
+session is listed in the instance's **Activity** tab, with when it started
+and ended, the address it came from and the key's fingerprint. Only you
+open it: the platform's operators cannot.
+
+## If you can't reach your instance over SSH
+
+When a virtual machine still boots but its SSH server, its keys, its network
+settings or its firewall keep you out, resetting its SSH access is the
+quickest way back in, and it keeps everything on the disk. With a password
+you set in the instance, the [live console](#the-live-console) lets you log
+in and fix it from the inside.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+On the instance's **Settings** tab, **SSH access** has **Reset SSH access**:
+your saved keys come checked, you can paste more, and **Stop the firewall**
+is there when a firewall rule may be the cause. The reset then waits for
+your [approval](#approving-a-reinstall-rescue-or-access-reset) with your
+account key.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance reset-access <INSTANCE_UUID>
+```
+
+It installs every saved key, or only those you name with `--ssh-key` or
+`--ssh-key-file`; `--firewall` also stops the firewall for that boot, and
+`--wait` follows the job.
+
+</TabItem>
+</Tabs>
+
+The platform restarts the instance (a stopped one is started), and at that
+boot cloud-init in it runs the platform's reset once, as root:
+
+- the keys are added to root's `authorized_keys`; the keys already there are
+  kept;
+- the SSH server lets root in by key, from a setting that comes before every
+  other one and stays after the reset, and is restarted, unless its
+  configuration does not pass `sshd -t`: then it is left as it runs, and the
+  report says why. Where the other users' keys are read from stays as it
+  was; if your configuration reads root's keys from somewhere else, root's
+  `authorized_keys` is read beside it;
+- the platform's network settings for the instance are applied again, in
+  place of what its own configuration says;
+- with the firewall option, ufw, firewalld, nftables and iptables are
+  stopped for that boot only, and start again at the next.
+
+The result appears on the **Overview** tab and in `ghost instance get`
+(`access_reset`), part by part, a few minutes after the restart. The reset
+needs cloud-init in the instance: a system without it, with it turned off,
+or that does not get as far as its userspace reports nothing, and after
+10 minutes the result says so. For such a system a [rescue
+boot](#rescue-boot) is the other way in. A container instance has no
+cloud-init; redeploying it is the way to a fresh start there.
+
+## Rescue boot
+
+When a virtual machine does not boot at all (a kernel or initramfs that
+fails, an fstab entry that drops it into emergency mode, a broken boot
+loader), or you cannot reach it even with a reset of its SSH access, a
+rescue boot lets you repair it without losing its disk. The instance boots
+the platform's rescue system, a small Debian system that runs from memory,
+in place of its own, at its own addresses and with its own size, and its
+disk is attached to it unmounted.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+On the instance's **Settings** tab, **Rescue** has **Rescue boot**: your
+saved keys come checked, and you can paste more. The rescue boot then waits
+for your [approval](#approving-a-reinstall-rescue-or-access-reset) with your
+account key. Once the rescue system has started, the **Overview** tab shows its host key, the command to log in and
+**End rescue**.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance rescue <INSTANCE_UUID> --wait
+```
+
+Root logs in with every saved key, or only those you name with `--ssh-key`
+or `--ssh-key-file`. With `--wait`, ghost prints the rescue system's host
+key and the SSH command once it has started; `ghost instance get` prints
+them too while the rescue lasts.
+
+</TabItem>
+</Tabs>
+
+In the rescue system you log in as root, by key only. The guest's disk is
+`/dev/vda` (also `/dev/disk/by-id/virtio-ghostrack-guest`), and nothing on it
+is mounted or assembled at boot. `mount-guest` mounts its root filesystem at
+`/mnt` with the local filesystems of its fstab, including those on LVM or
+software RAID, and the system directories a `chroot` needs; `mount-guest
+--ro` mounts it read-only. Then you can fix it as if you were inside it:
+
+```sh
+mount-guest
+chroot /mnt
+# edit /etc/fstab, reinstall a kernel, run grub-install ...
+exit
+umount-guest
+```
+
+`fsck`, LVM, mdadm, cryptsetup, parted, GRUB, nano and vim are there. An
+encrypted root is opened with `cryptsetup open` first, then mounted with
+`mount-guest /dev/mapper/NAME`.
+
+**The rescue system's host key** is new every time, and is not your
+instance's own. The command `ghost` prints checks it: ghost files the key
+under a name of its own, `ghost-rescue-<instance ID>`, and SSH then accepts
+that key alone. With the plain `ssh root@ADDRESS` the Overview tab shows, we
+recommend comparing the fingerprint SSH asks about with the one shown beside
+it before you answer yes. If your SSH already knows the instance's own key
+at that address, it refuses the rescue system's as a changed key: ghost's
+command is the way in then. Your instance's own host key stays as it was,
+and is the one it answers with again once the rescue ends.
+
+While the rescue lasts:
+
+- the instance is billed as running, as it uses its size on the provider's
+  host; the rescue system and its console run there as your own system does;
+- a backup, a restore, an upgrade, a reinstall, a change of its gateway, a
+  reset of its SSH access and another rescue wait for its end, and so do
+  the instance's scheduled backups, which skip their runs and say so;
+- a reboot boots the rescue system again, and so does a start after the
+  rescue system shut itself down;
+- the console shows the rescue system's output.
+
+To end the rescue, use **End rescue** on the Overview tab or
+
+```sh
+ghost instance rescue <INSTANCE_UUID> --exit
+```
+
+The instance boots its own system again from the same disk. If that
+system still does not boot, the end says so, and the rescue has ended all
+the same: a new rescue boot lets you carry on with the repair. A **reset**
+of the instance ends the rescue the same way, and a **stop** ends it and
+leaves the instance stopped: its next start boots its own system. A rescue
+boot is for virtual machines; a container instance is redeployed instead.
+
+## Logs
+
+A [container instance](/using/rent/#renting-a-container-instance) has a
+**Logs** tab beside **Console**, with what its container wrote, its standard
+output and error, at most the last 64 KiB since it was last started. It opens
+at the newest lines and follows new output about every five seconds, as the
+console does, and **Pause updates** holds it still. When the container was
+started again, the end of what it wrote before has a section of its own,
+**Before the last start**: the output that made it exit.
+`ghost instance logs` prints the same; see
+[Reading a container's logs](/using/rent/#reading-a-containers-logs).
+
+The **Console** tab stays: it shows the instance's serial console, where
+the platform's init and the image's own init system write.
+
+### Inside a stock image
+
+A stock image runs the distribution's own init system, so its commands work
+as on a VM:
+
+- `poweroff` inside it stops the instance, whatever its restart policy, and
+  it stays stopped until you start it.
+- `reboot` inside it starts it again after a second, also whatever its
+  restart policy.
+
+## Reinstalling
+
+Reinstalling is for a VM: a container instance has no operating system to
+reinstall, and is [redeployed](#redeploying-a-container) onto another image
+instead.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+**Reinstall**, on the **Settings** tab, takes your root SSH public keys,
+cloud-init user data and an optional first-boot command (an SSH key or
+cloud-init user data is needed); the last two sit in a collapsed
+**Advanced** section. It reinstalls the system the instance runs,
+unless you choose another. The form checks the SSH keys, the hostname and the
+first-boot command before sending anything, and the reinstall then waits for
+your [approval](#approving-a-reinstall-rescue-or-access-reset) with your
+account key.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance reinstall <INSTANCE_UUID> \
+  --image debian-13 \
+  --ssh-key-file "$HOME/.ssh/id_ed25519.pub" \
+  --yes \
+  --wait
+```
+
+A new hostname, startup command, or cloud-init payload can be set too.
+Without `--hostname` the instance keeps its hostname. `ghost` says so for a
+stopped instance, and for one whose stop is still under way (`is stopping;
+the reinstall starts it again`).
+
+</TabItem>
+</Tabs>
+
+:::danger
+Reinstalling destroys the current root filesystem while retaining the same
+instance capacity and network assignment.
+:::
+
+- The reinstalled instance starts running even if it was stopped before.
+- Reinstalling is free. To start over on the same size, reinstalling is
+  cheaper than deleting the instance and creating another, which costs the
+  creation fee again.
+- Reinstalling an instance older than 10 days keeps a backup of its disk
+  first, at that backup's price; see
+  [Backups before a reinstall or restore](/using/backups/#backups-before-a-reinstall-or-restore).
+- Log in as `root`: the image's usual default user, such as `ubuntu`, gets no
+  keys. Saved [SSH keys](/accounts/#ssh-keys) are installed as on a creation.
+- The images are updated from time to time, so a reinstall installs the
+  image's latest update; a running VM is updated with its own package
+  manager.
+- A failed bounded attempt leaves the instance in `failed` state with its
+  allocation fenced. Repeating the reinstall deletes any partial replacement
+  and tries again.
+- An image that starts no operating system within five minutes fails the
+  reinstall with `guest_boot_timeout`, which is not retried, and leaves the
+  instance powered off. Reinstalling another image or deleting the instance
+  are the ways forward.
+
+## Approving a reinstall, rescue or access reset
+
+A reinstall, a rescue boot and a reset of SSH access put what you choose into
+the instance, so they need your account key. On the website, each opens an
+approval page (`/approvals/REQUEST_ID`) that lists what the request sets: the
+system, the hostname, the SSH keys, and whether cloud-init user data or a
+first-boot command is set. Nothing changes until you approve it, within 15
+minutes, in one of three ways:
+
+- **GhostRack desktop**: **Open in GhostRack desktop** on the page.
+- **ghost**: `ghost account approve REQUEST_ID` shows the request, each
+  pasted SSH key by its type, fingerprint and comment, and cloud-init and
+  the first-boot command by size and SHA-256 (`--show-data` prints them in
+  full), and `ghost account approve REQUEST_ID --yes` approves it. A pasted
+  key's fingerprint should be one of yours, as `ssh-keygen -lf` prints it
+  for your public key file. This needs a release of ghost that knows these
+  requests; an older one says to update it.
+- **In the browser**: open **Approve with your account key** on the page and
+  choose your `account.seed` file. The key signs the request in the browser
+  and is forgotten.
+
+Each way sends exactly the request the page shows, once: approving again
+after an interruption carries on with the job that started. The checks of
+the action run when you ask for it and again when you approve it, so a
+request the instance can no longer take is refused with the reason on the
+page. `ghost instance reinstall`, `ghost instance rescue` and `ghost instance
+reset-access` need no approval page: ghost signs them itself.
+
+<span id="redeploying-a-container"></span>
+
+## Updating a container
+
+**Update** refreshes a custom container's current image tag from its
+registry. You can optionally select a new tag of the same registry and
+repository; that tag is saved for later updates. A digest reference stays on its pinned
+image unless you supply a tag.
+
+A container from a stock image is a whole system: update it from inside with
+its package manager (for example `apt update && apt upgrade` on Debian and
+Ubuntu, `dnf upgrade` on AlmaLinux and Rocky Linux). Its kernel comes from
+the platform and updates at the next start. **Update** shows the command for
+the image. A redeploy would replace everything on the root disk outside your
+kept paths, so it is not a way to update a stock image.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+On a custom container's **Settings** tab, **Update** shows the current image.
+Leave **New tag** empty to refresh that reference, or give a tag such as
+`1.28`, then choose **Update** and confirm.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance update <INSTANCE> --yes --wait
+ghost instance update <INSTANCE> --tag 1.28 --yes --wait
+```
+
+Without `--yes`, ghost explains the root replacement and sends no update.
+With `--wait`, it follows the job and reports the resulting image and digest.
+
+</TabItem>
+</Tabs>
+
+Update keeps all environment variables and secrets, entrypoint and command
+overrides, user, working directory, stop timeout, restart policy and
+configured volumes and kept paths. It also keeps the size, storage
+allocation, host, networking, public address and forwarded ports, including
+Shared IP port ranges and mappings. You do not need to resubmit them.
+
+Configured kept paths and the `VOLUME` paths of the current and new images
+keep their data. **Everything else on the root disk is replaced.** The
+instance stops temporarily, then runs if it ran before or stays stopped if
+it was stopped. The host snapshots the root first; a failure before commit
+rolls back to it. If rollback fails, or the new image was already committed
+when the job failed, the instance may remain stopped; a committed new image
+remains installed. Starting the instance finishes the existing recovery
+steps. The job reports the error. Update is free and needs temporary room
+for the snapshot on the host.
+
+### Change image and settings
+
+A container instance can move to another image, or to another version of
+its image, on its own root disk. This keeps its address, its size and its
+paths that hold data, and replaces everything else on the disk with the new
+image.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+**Change image and settings**, on the **Settings** tab of a container
+instance, starts as the instance is: the stock image it runs is chosen and
+marked current, or **Custom image** with the reference it runs, so
+redeploying the same tag moves to
+that tag's newest version. A setting left as the form shows it stays as the
+instance has it:
+
+- The entrypoint, command, user and working directory of your own image
+  show as the instance has them, empty where the image's own applies; a
+  value given replaces it. One the instance has cannot be emptied here,
+  because a redeploy keeps a setting it is not given; starting from a new
+  container's settings takes the new image's own instead.
+- The environment stays as it is unless **Replace the environment** is
+  checked. The instance then gets exactly the variables given, or none.
+  The page never shows the current values.
+- **Kept paths** lists the instance's volumes, which can be removed or added
+  to; the list is sent only when it differs.
+- A stock image gets the SSH keys checked and pasted, as a reinstall does.
+
+**Start from a new container's settings** makes the redeploy work like
+creating a new container on the same disk, as `--reset` does with `ghost`.
+The settings then start as a new container's: the entrypoint, command, user
+and working directory empty, so the image's own apply, the restart policy at
+its default, no environment variables and no kept paths. Whatever you fill
+in is used; the current environment and kept paths are dropped otherwise.
+Unchecking it brings the form back to the instance's settings.
+
+Choose **Apply changes**. Before anything is sent, the confirmation names
+the new image, lists the paths that keep their data and says what becomes of the environment,
+including when every variable is removed. The command under the form does
+the same with `ghost`, where an environment replaced by none is
+`--env-file /dev/null` and a new container's settings are `--reset`.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance redeploy <INSTANCE> \
+  --container nginx:1.28 \
+  --yes \
+  --wait
+```
+
+</TabItem>
+</Tabs>
+
+The advanced `ghost instance redeploy` command remains available for scripts
+and for changing the repository or settings.
+
+What is kept:
+
+- The instance's volumes: the paths given with `--volume` when it was
+  created, or at its last redeploy, such as `/var/lib/app`.
+- The `VOLUME` paths of the image the instance runs and of the new one, as
+  Docker keeps them.
+
+Everything else on the root disk is replaced by the new image. Data you
+want to keep is safest under one of those paths; a redeploy that names
+`--volume` replaces the instance's volumes with the ones given, and
+`--no-volumes` keeps none of its own.
+
+- Settings left out stay as the instance has them: its environment,
+  entrypoint, command, user, directory, stop timeout and restart policy.
+  The ones given replace them, as at a creation. With `--reset`, the ones
+  left out take a new instance's defaults instead (no environment, the
+  image's own entrypoint and command, no volumes of its own). To go back
+  to the new image's own entrypoint, command, user or working directory
+  and keep the rest, you can name it with `--clear`, such as
+  `--clear entrypoint`.
+- Before it changes anything, the host takes a snapshot of the root disk.
+  The instance is stopped while the new image is unpacked and runs
+  afterwards if it ran before. A failure before commit rolls back to the
+  snapshot, keeping the previous data and settings; the failure limits
+  described above apply if rollback fails or commit has begun.
+- Without `--yes`, `ghost` says what the redeploy keeps and replaces and
+  changes nothing. With `--wait`, it waits for the redeploy and ends with
+  the image and digest the instance runs.
+- A stock image (`--stock-image`) gets your SSH keys, those given or the
+  ones saved on your account now, as at a creation. Moving to a stock image
+  is much like a reinstall: the distribution starts afresh, apart from the
+  paths kept.
+- Redeploying is free. The host needs room for the snapshot while the
+  redeploy runs; a host without it refuses the redeploy
+  (`host_lacks_room_to_redeploy`), and trying again later is the way
+  forward.
+- A new image that the registry refuses or that does not start is rolled
+  back too, and the job's error says so.
+- Rarely, the host cannot finish a redeploy: its rollback fails, or the
+  new image is in place but the host could not end the redeploy
+  (`container_redeploy_committed`, which leaves the new image the
+  instance's). The instance is then stopped, and starting it finishes the
+  redeploy first.
+- A redeploy that no host can take for an hour, for example while the
+  platform updates its hosts, fails without changing anything
+  (`redeploy_unavailable`), and trying again later is the way forward.
+- A backup taken before a redeploy onto another image or version holds the
+  old image's disk, so it restores into a [new
+  instance](/using/backups/#creating-an-instance-from-a-backup) rather than
+  over this one; backups taken since restore over it as usual.
+
+## Upgrading
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+Open **Resize** on the instance's **Settings** tab and choose a size. The
+confirmation shows the current and new prices and any balance reserved or
+released. A size that the host has no room for is disabled.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance upgrades <INSTANCE_UUID>
+ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --yes --wait
+ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --downgrade --yes --wait
+```
+
+The first command lists sizes, prices and reservation changes. The other
+commands choose an upgrade or, with `--downgrade`, a same-disk downgrade.
+Without `--yes`, the command previews the change.
+
+</TabItem>
+</Tabs>
+
+An upgrade takes a larger [size](/using/rent/#sizes) on the same host.
+A downgrade takes a size with fewer vCPUs or less RAM. It keeps the root
+disk the same size and cannot increase reserved cores, vCPUs or RAM. For
+example, a [mid-step](/reference/glossary/#mid-step) can go back to the
+preceding size with the same RAM and disk and fewer vCPUs.
+Downgrades require host support and an active balance-funded reservation.
+
+### What happens when you resize
+
+- A running instance restarts. A stopped instance stays stopped on success
+- Disk contents, address and hostname stay. A same-disk resize keeps
+  snapshots. An upgrade that grows the disk drops them
+- The new price applies when the host reports the new shape. Any extra
+  reservation is taken up front and returned on failure. A successful
+  downgrade releases any excess over the new reservation to your balance
+- On failure, the current price stays. If the host began the job, the
+  instance may be left stopped. You can start it after the job and any
+  required recovery finish
+- A root filesystem grows into a larger disk on the next boot where
+  cloud-init runs, which every catalog image does. A container instance's
+  root filesystem also grows on startup
+
+### When a size is unavailable
+
+- The list is empty while the host takes no new instances or its traffic
+  price exceeds the platform's limit
+- An offering of another host returns `offering_not_on_host`
+- An unchanged size, smaller disk or size in the wrong direction returns
+  `not_an_upgrade`
+- If the host lacks room for the target, the request returns
+  `capacity_unavailable`
+
+## Changing the gateway
+
+A home instance can change its gateway's tier (Shared IPv4, Dedicated IPv4
+or Dedicated gateway), its location, or both, on its **Settings** tab under
+**Gateway** or with `ghost instance gateway`. A change costs the instance
+creation charge, and a change to Dedicated IPv4 or Dedicated gateway also the
+one-time [setup fee](/start/pricing/#gateway-charges-of-a-home-instance). It
+gives the instance a new public address and leaves it unreachable for a few
+seconds; the new gateway's prices apply from then on.
+A change to Dedicated gateway takes a few minutes, while GhostRack sets up the
+instance's own gateway. A failed change leaves
+the instance on its old gateway and refunds the charge. See
+[Changing the gateway of a home instance](/using/networking/#changing-the-gateway-of-a-home-instance)
+for the choices, the ports and the charge.
+
+## Cloning to another host
+
+An instance can be cloned to any host, home or cloud, of any provider: a new
+instance whose disk is a copy of the instance's, copied between the two
+hosts. To another host of the instance's
+[LAN mesh](/using/networking/#instances-on-one-local-network), the copy goes
+over the LAN mesh. To any other host, it travels over the two hosts' internet
+mesh link, which the copy brings up when the hosts have none yet; the
+creation waits up to ten minutes for it, and fails, charging nothing, if the
+hosts cannot reach each other.
+
+A clone can also run on the instance's own host, home or cloud, which copies
+the disk on the host at no charge; that is the default when the host has room
+for the offering, and `--clone-host other` keeps the clone off it.
+
+On the website, the instance's **Settings** tab has the section **Clone &
+Move**, whose **Clone** button lists the offerings of those hosts on
+Capacity.
+
+```sh
+ghost instance mesh-hosts <INSTANCE>
+ghost catalog offerings --host <HOST_UUID>
+ghost instance create --offering '<OFFERING_ID>' --clone <INSTANCE> --wait
+```
+
+- `mesh-hosts` lists the hosts that can take a clone now, with the path a
+  copy to each takes (LAN mesh or Internet); an offering on one of them, with
+  a root disk at least the instance's, places the clone there.
+- A running instance is copied from a snapshot, as a backup reads it, and
+  keeps running; a stopped one is copied as it is.
+- The clone keeps the system's users and SSH keys, as an instance from a
+  backup does, so the SSH-key and startup-command options are unavailable
+  with `--clone`; a `--cloud-init-file` runs once at its first boot.
+- A container instance's clone runs the same image, settings and environment
+  as its source, as one restored from its backup does, so it takes no
+  `--cloud-init-file`.
+- The copy is charged as mesh traffic of its path: the bytes copied, at the
+  LAN mesh price within the LAN mesh and at the sender's effective WAN mesh
+  price (never above the source instance's own traffic rate) between hosts
+  of different places, to the account of the clone, on top of the clone's
+  own creation. A copy that fails is not charged.
+- A copy over the internet from or to a home host goes at most at half that
+  host's line (its upload as the sender, its download as the receiver), so
+  the household keeps the rest; a copy between cloud hosts goes as fast as
+  their lines allow. Each host makes one copy over the internet at a time, so
+  its backups keep running; another copy waits for it.
+- A copy over the internet carries at most a set amount of data, which a
+  refusal names: what the instance's system has written to its disk, or a
+  local backup as it is stored. Within the LAN mesh, or on the instance's own
+  host, there is no such limit.
+- Moves stay within the LAN mesh: only a clone goes to any host.
+- While the copy runs, the instance cannot be started, stopped, backed up,
+  restored, upgraded, reinstalled or deleted.
+
+## Moving to another host of the LAN mesh
+
+An instance on a home host in a LAN mesh can also move to another host of
+that mesh, of any provider. The move is a copy of the instance on the other
+host that takes over its public address, or its shared IPv4 ports, with its
+port forwards and HTTP proxy names. The copy is a new instance with a new
+ID; the instance is deleted once the copy has the address.
+
+A move may also stay on the instance's host, at another of the host's
+offerings, when you ask for it (`--host same`, or **Same host** on the
+offering's page) or when no other host of the offering can take it, and
+keeps its address there.
+
+On the website, **Move** in the same section lists the offerings, and the
+offering's page shows what the move does before you confirm it.
+
+```sh
+ghost instance mesh-hosts <INSTANCE>
+ghost catalog offerings --host <HOST_UUID>
+ghost instance move <INSTANCE> --offering '<OFFERING_ID>' [--host same|other] [--snapshot-space <PERCENT> | --snapshot-space-size <SIZE>]
+```
+
+- Without `--yes`, `ghost instance move` shows the host, the size, the
+  price and the snapshot space of the move, and moves nothing. With it, it names the new instance.
+- The new instance keeps the instance's
+  [snapshot space](/using/snapshots/#snapshot-space) setting, lowered where
+  the copy needs the room. Use either `--snapshot-space PERCENT` for a
+  percentage or `--snapshot-space-size SIZE` for a fixed size, such as
+  `4GiB`. **Snapshot space** under **Advanced** on the offering's page sets
+  a percentage. Both options accept 0 to disable the reserve.
+- The offering's root disk must hold the source guest's disk and any
+  snapshot reserve the move names. The new instance pays the offering's
+  price from the move on, with a creation and
+  a balance hold as any new instance; the address's and the gateway's
+  prices stay as they were.
+- The instance is stopped for the whole copy, so no write is lost, and the
+  new instance is started if it was running. It is down for as long as the
+  copy takes.
+- The system keeps its SSH host keys, users and files. Usually it keeps its
+  cloud-init identity too, so nothing of its first boot runs again. When the
+  new host cannot give it the same tunnel address, its hostname and the
+  network settings cloud-init manages are written again at its next boot;
+  the preview says so before the move.
+- The backups stay with the old instance's ID, on the host they were taken
+  on, and can be restored into a new instance as any deleted instance's.
+- The copy is charged as LAN mesh traffic, as a clone's is; one on the
+  instance's own host is free. A move that
+  fails before the address changed hands leaves the instance as it was,
+  started again if it was running, and the copy is not charged. One that
+  fails after keeps the new instance with the address, and the old one is
+  still deleted.
+
+## Deleting
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+Deleting an instance on the website asks you to confirm first.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance delete <INSTANCE_UUID> --yes --wait
+```
+
+Deletion needs an explicit confirmation flag. `ghost instance delete`
+names the backups it keeps in a note on stderr.
+
+</TabItem>
+</Tabs>
+
+:::danger
+Deletion is irreversible.
+:::
+
+- Deleting an instance keeps its backups, which stay billed for storage until
+  you delete them.
+- An instance whose creation failed can be deleted once its host has cleaned
+  it up, and that deletion completes at once.
+- Deleting a deleted instance again returns the same deletion job.
+- An instance created from a hosted backup waits up to 15 minutes for you to
+  authorize its restore, holding its capacity and balance meanwhile; its
+  Overview offers to delete it meanwhile. Deleting it then ends its creation:
+  the creation counts as a failure you caused
+  (`restore_authorization_abandoned`), so its creation fee and restore charge
+  are not refunded, and the deletion gives back the rest once the host has
+  removed the instance.
+- What happens to the address is under
+  [An address after deletion](/using/networking/#an-address-after-deletion).
+
+### A delay for older instances
+
+An instance that has existed for a while is not deleted at once. It is turned
+off right away and deleted after a delay that grows with its age, so a
+mistaken deletion, or one made by someone who got hold of your login or a
+script, can still be undone:
+
+| Age of the instance | Deleted after |
+|---------------------|---------------|
+| up to 10 days       | at once       |
+| over 10 days        | 30 minutes    |
+| over 30 days        | 2 hours       |
+| over 90 days        | 6 hours       |
+
+- Until then the instance shows **Deleting at** its time, on the website, in
+  `ghost instance list` and in the account's pending changes, and the account
+  gets a notice. It is billed as any stopped instance, and keeps its disk,
+  address and capacity.
+- Turning it on cancels the deletion. **Cancel deletion** on the website, or
+  `ghost instance keep`, cancels it and leaves the instance off; that is the
+  only way to keep a failed instance.
+- Deleting it again keeps the time already set.
+- While the deletion waits, a reinstall, a restore over the instance, a rescue
+  boot, a reset of its SSH access, an upgrade, a gateway change and a
+  redeploy are refused. Renaming it, tagging it and backing it up work.
+- A deletion by the platform does not wait: when the balance runs out, when
+  the account is closed, or when its host is retired.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The instance's page shows **Deleting at** its time, with **Start** and
+**Cancel deletion** beside the power actions.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance delete web-1 --yes
+ghost instance keep web-1
+```
+
+`ghost instance delete` says when the instance is deleted and does not wait
+for it. `ghost instance power web-1 on` cancels the deletion too.
+
+</TabItem>
+</Tabs>
+
+## Usage history
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The **Usage** tab (`/instances/INSTANCE_ID/usage`) shows the history each
+day, each UTC month when you choose **Monthly** (`?resolution=monthly`), or
+every 15 minutes when you choose **15 min** (`?resolution=15m`); the graphs
+are on the [Overview](#the-overview-tab). Choosing a resolution or a path
+changes the table in place, without loading the page. Above it, the
+instance's [monthly spending](/start/pricing/#monthly-spending)
+say what the coming 30 days will cost at its current use.
+
+An instance's tab has paths: **Gateway**, **WAN mesh** and **LAN mesh**
+(`?path=wan-mesh`, `?path=lan-mesh`) on a home host, and **Internet** and
+**WAN mesh** on a cloud host, showing what it sent and received over the
+host mesh's internet and local-network links each period. Sent bytes are
+billed at the path's effective price, which the tab names; received bytes
+are free.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance usage INSTANCE_ID --resolution daily
+ghost instance usage INSTANCE_ID --resolution monthly
+ghost instance usage INSTANCE_ID --resolution current
+ghost instance usage INSTANCE_ID --path wan-mesh --resolution daily
+```
+
+- Without `--path`, the usage comes with the first page of each mesh path,
+  `wan_mesh` and `lan_mesh` (`lan_mesh` is empty for a cloud instance);
+  `--path gateway`, `wan-mesh` or `lan-mesh` reads one. The mesh paths have
+  no current values.
+
+- At the daily resolution the first page's today so far carries
+  `"in_progress": true`; `--resolution monthly` sums each UTC month's days.
+- At `--resolution current` the usage is empty while the instance is not
+  running, and after a power change, reinstall, or restore until its first
+  new sample.
+- `--cursor`, taken from the preceding response, gives the next page.
+- Every page ends with the instance's
+  [monthly spending](/start/pricing/#monthly-spending).
+
+</TabItem>
+</Tabs>
+
+- It shows its CPU as the busy share of its vCPUs, its memory, traffic in and
+  out, disk read and written, and under **Charges** what each period was
+  charged ([what the charges mean](/start/pricing/#an-instances-usage-tab)).
+- A 15-minute period shows up a little after it ends.
+- Today (UTC) leads the days with its usage so far and what its billed periods
+  were charged.
+- A month is the sum of its days, the current one with today so far, and a
+  page shows at most 12 months.
+
+### The Mesh tab
+
+The **Mesh** tab (`/instances/INSTANCE_ID/mesh`) shows when the instance's
+traffic takes the host mesh rather than its gateway, and over which links:
+
+- one row for each of your instances on another host it reaches over the
+  mesh, by its name; on a local network, a separate row for each other
+  customer's instance that sent or received traffic, identified only by its
+  public IP address (or an anonymous label when unavailable); its name and
+  account remain private;
+- whether the link is local (**LAN**) or across the internet, whether it
+  carries the traffic now (**On the mesh**) or the traffic is back on the
+  gateways, and since when;
+- what the link carried this UTC month, today, or in the last 15 minutes
+  (**Monthly**, **Daily**, **15 min**): what the instance sent, billed at the
+  link's price (a cloud instance's sending is its usual traffic), and what
+  it received, free.
+
+Other customers' rows appear only when the selected period has traffic.
+Instances that share a public IP keep separate rows and traffic counts. The
+tab shows up to 1,024 active external peers and says when more are available;
+your own instances remain visible even when idle.
+
+An instance without a link says why: the host mesh is off, its home host is
+behind a router whose NAT the mesh cannot get through to another home host,
+or no mesh peers with traffic are available. `ghost instance mesh
+INSTANCE_ID` prints the same.
+
+## The Billing page
+
+The **Billing** page has three tabs:
+
+- **Charges and credits** (`/billing`), which you can filter by instance and
+  by kind, and which lists 100 rows a page;
+- **Deposits** (`/billing/deposits`);
+- **SLA credits** (`/billing/sla-credits`).
+
+What each row and total means is on
+[Pricing and billing](/start/pricing/#where-you-see-your-charges).
+
+## Notifications
+
+```sh
+ghost account notifications
+ghost account notifications mark-read <NOTIFICATION_UUID>...
+ghost account notifications mark-read --all
+ghost account notifications mark-unread <NOTIFICATION_UUID>
+```
+
+Lifecycle warnings such as provider retirement and unrecoverable-host notices
+stay available, can be listed independently of jobs, and can be marked read. A
+low-balance warning that ends is marked read by itself; see
+[The warning](/start/pricing/#the-warning).
+
+When the operator needs to tell you something about your account, a host or a
+change of the terms, it arrives here too, marked **From the operator**, and
+stays for a year.

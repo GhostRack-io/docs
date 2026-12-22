@@ -1,0 +1,297 @@
+---
+title: VPN connections
+description: A VPN for homelabs. A public address on a GhostRack gateway for one of your own machines, over WireGuard.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## What a VPN connection is
+
+A VPN connection is a VPN for homelabs. It links one machine of yours, such
+as a server at home, to a GhostRack gateway over WireGuard. The machine's
+traffic leaves from the gateway's public address, and once you allow it,
+the internet reaches the machine there. The services you host at home get a
+public address without you opening your home network: no port forwarding on
+your router, and no public address of your own.
+
+- One connection is for one machine. Each machine of yours that needs a
+  public address gets its own connection.
+- The platform runs the gateways itself. No independent provider is
+  involved, so a VPN connection needs trust in GhostRack only.
+- No instance is needed. A connection is billed on its own, from your
+  balance (see [VPN connections](/start/pricing/#vpn-connections) under
+  pricing).
+
+## Tiers and locations
+
+A connection has the tiers of a home instance's gateway, with their prices
+and [bandwidth limits](/using/networking/#bandwidth-limits):
+
+| Tier | Address | What reaches the machine, once allowed |
+| --- | --- | --- |
+| Shared IPv4 (`shared-ip`) | A range of ports of a shared gateway's address | The forwarded ports |
+| Dedicated IPv4 (`dedicated-ipv4`) | An address of its own on a shared gateway | Every port of its address |
+| Dedicated gateway (`dedicated-gateway`) | A gateway of its own, and its address | Every port of its address but the gateway's tunnel port |
+
+Existing commands can still use `shared-bandwidth` for Dedicated IPv4
+and `high-bandwidth` or `dedicated-ip` for Dedicated gateway.
+
+Trial accounts can create Shared IPv4 connections only. The catalog lists
+each location's price options and marks unavailable options **Full**.
+Choose a location and its price, then a speed from **Bandwidth** where
+upgrades are offered. A location close to the machine keeps the round
+trip short.
+[Home instances: gateway tiers](/using/networking/#home-instances-gateway-tiers)
+says more about each tier.
+
+For a shared connection, use the connection page or
+`ghost vpn gateway-bandwidth CONNECTION SPEED --yes` to change its gateway
+speed. Use `base` for the tier's included speed. An increase needs room on
+the current gateway and the selected monthly charge starts when you make
+the change.
+
+To move a shared connection, choose a location on its page or run
+`ghost vpn gateway-location CONNECTION LOCATION --yes`. The connection
+keeps its device key and settings. After the move, import the updated
+configuration on the device so it can use the new gateway and address.
+
+## Creating one
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+**VPN** in the navigation lists your connections, and **Create** opens the
+form: a location, a tier, the [max connections](#max-connections)
+and, if you like, a name. Your browser makes the machine's key pair, and the
+private key never leaves the page.
+
+Once the connection is ready, the page shows its config with **Download**
+and a QR code. It is shown once, so the file is worth keeping; a lost one is
+replaced by a [new config](#a-new-config).
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost vpn catalog
+ghost vpn create --location LOCATION --tier shared-ip --out homelab.conf
+```
+
+ghost makes the machine's key pair, sends only its public key, waits until
+the connection is ready and writes its config to `homelab.conf`, which only
+you can read. `--qr` also shows the config as a QR code, for the WireGuard
+app on a phone. ghost does not overwrite a file that exists unless you add
+`--force`.
+
+A key pair of your own works too: `--public-key` sends its public key, and
+`ghost vpn config` writes the config later from the private key.
+
+```sh
+wg genkey | tee machine.key | wg pubkey
+ghost vpn create --location LOCATION --tier dedicated-ipv4 --public-key PUBLIC_KEY
+ghost vpn config NAME --private-key-file machine.key --out homelab.conf
+```
+
+</TabItem>
+</Tabs>
+
+## The config
+
+```ini
+[Interface]
+PrivateKey = PRIVATE_KEY
+Address = 100.64.0.2/32, fde6:93a2:eac5::2/128
+DNS = 1.1.1.1, 9.9.9.9
+MTU = 1420
+
+[Peer]
+PublicKey = GATEWAY_PUBLIC_KEY
+Endpoint = 203.0.113.7:51820
+AllowedIPs = 0.0.0.0/0, ::/0
+PersistentKeepalive = 25
+```
+
+- The tunnel is full: all the machine's traffic, IPv4 and IPv6, goes into
+  the tunnel, so none leaves beside it. The connection carries IPv4. Its
+  IPv6 address, `fde6:93a2:eac5::2`, is a private one that keeps the
+  machine's IPv6 in the tunnel, where the gateway drops it, so
+  applications use IPv4.
+- Names resolve through public resolvers (Cloudflare's and Quad9's), as a
+  resolver at home or a mobile carrier's may not answer through the tunnel.
+  You can change the `DNS` line to resolvers you prefer.
+- The MTU is 1420, as for a home instance's tunnel.
+- A keepalive every 25 seconds keeps the tunnel open through your router's
+  NAT, so that incoming traffic reaches an idle machine.
+
+`wg-quick up ./homelab.conf` brings the tunnel up on Linux, and the
+WireGuard apps import the file or scan the QR code. The private key is in
+the file and nowhere else, so the file is best kept as private as a
+password.
+
+## Incoming traffic
+
+Incoming traffic is blocked at first: only the replies to the machine's own
+connections come back. Allowing it lets the internet reach the machine at its
+public address, on every port of its address or, with a Shared IPv4, on the
+forwarded ports, which the connection's page and `ghost vpn get` list.
+Each forwarded port can point to a port of the machine of your choice, in
+the **Port mapping** of the connection's **Settings**.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The connection's **Incoming** panel has **Allow** and **Block**.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost vpn incoming NAME allow
+ghost vpn incoming NAME block
+```
+
+</TabItem>
+</Tabs>
+
+With incoming allowed, a firewall on the machine for the ports it does not
+serve is worth having. The gateway's rules for
+[mail](/using/networking/#mail), [SIP](/using/networking/#sip) and
+[scanning](/using/networking/#scanning) apply to a connection as to an
+instance.
+
+## Outgoing bypass
+
+With Outgoing set to **Bypass**, the machine's own outgoing traffic bypasses
+the VPN and uses the machine's internet connection as before, while incoming
+connections still arrive through the VPN and get their replies back through
+it. Your services there see each visitor's real address.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The form's **Outgoing** choice sets it when you create the connection, and
+the connection's **Outgoing** panel has **Use VPN** and **Bypass**.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost vpn create --location LOCATION --tier shared-ip --outgoing bypass --out homelab.conf
+ghost vpn outgoing NAME bypass
+ghost vpn outgoing NAME vpn
+```
+
+</TabItem>
+</Tabs>
+
+The config of such a connection sends only the replies from the tunnel
+address back through the tunnel, by a routing rule of its own, and has no
+`DNS` line. The rule's table is the tunnel address as a number, so each
+connection has its own, apart from those of other `wg-quick` tunnels on the
+machine:
+
+```ini
+[Interface]
+PrivateKey = PRIVATE_KEY
+Address = 100.64.0.2/32
+MTU = 1420
+Table = off
+PostUp = ip -4 route add default dev %i table 1681915906; ip -4 rule add from 100.64.0.2 table 1681915906
+PreDown = ip -4 rule del from 100.64.0.2 table 1681915906; ip -4 route del default dev %i table 1681915906
+
+[Peer]
+PublicKey = GATEWAY_PUBLIC_KEY
+Endpoint = 203.0.113.7:51820
+AllowedIPs = 0.0.0.0/0
+PersistentKeepalive = 25
+```
+
+It needs `wg-quick` on Linux, which runs the `PostUp` and `PreDown` lines;
+the WireGuard apps for phones and Windows do not. NetworkManager does not
+either: a config imported with `nmcli connection import` comes up without
+the rule, and incoming connections arrive but their replies leave by the
+machine's own internet connection and are lost. `wg-quick up` with the
+config file avoids this, or the NetworkManager connection can carry the same
+table and rule itself:
+
+```sh
+nmcli connection modify NAME ipv4.route-table 1681915906 \
+  ipv4.routing-rules "priority 100 from 100.64.0.2 table 1681915906" \
+  wireguard.peer-routes yes
+nmcli connection up NAME
+```
+
+A change of the setting changes the config, so the machine needs a
+[new config](#a-new-config), or `ghost vpn config` with its private key, for
+it to apply. ghost 1.0.10 and later write this config; earlier versions write
+the full tunnel's, which leaves the machine without an internet connection
+while Outgoing is Bypass.
+
+## Max connections
+
+This is how many connections the machine can hold open
+through the gateway at once, in and out. 4,096 are included; 16,384 and
+65,536 cost a monthly price (see
+[VPN connections](/start/pricing/#vpn-connections) under pricing). A busy
+server or a peer-to-peer client may need more. You can raise the number while
+the gateway has room, and lower it at any time.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The connection's **Settings** panel changes it.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost vpn max-connections NAME 16384
+```
+
+</TabItem>
+</Tabs>
+
+## A new config
+
+A new config gives the connection a new key pair. It is the remedy for a
+lost config file, or for a private key that may be compromised. The
+connection keeps its address, and the old key stops working once the
+gateway takes the new one; the machine then needs the new config.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+**New config** on the connection's page makes the new key pair in your
+browser and shows the new config once, as at creation.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost vpn new-config NAME --out homelab.conf
+```
+
+ghost waits until the gateway has the new key, then writes the config.
+
+</TabItem>
+</Tabs>
+
+## When the connection moves
+
+When GhostRack takes a gateway out of service, it moves the connections on
+it to another gateway and tells you in your notifications. The gateway's
+address and key change with the move, so the machine needs its config
+imported again: a [new config](#a-new-config) is the simplest way, and with
+the machine's private key at hand, `ghost vpn config` writes the config for
+the new gateway. A connection that cannot be moved stays where it is, and the
+notice asks you to replace it with a new one.
+
+There is no move of your own: for another location or tier, you can create a
+new connection and delete the old one.
+
+## Deleting
+
+The connection's **Delete connection**, or `ghost vpn delete NAME --yes`,
+deletes it. Its billing stops, and its address and key stop working at once.
+If your balance runs out, your VPN connections are deleted too (see
+[VPN connections](/start/pricing/#vpn-connections) under pricing).

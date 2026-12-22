@@ -1,0 +1,40 @@
+# Packaged by deployer.nix as docs-deploy and run by docs-deploy.service as
+# the docs-deploy user, with $REPOSITORY, $BRANCH, $INSTANCE and the
+# credential deploy-key.
+#
+# Fetches $BRANCH into $STATE/repo and, when its commit is not the one last
+# deployed, deploys `docs` from that checkout to $INSTANCE with the Deploy
+# key. A commit whose deploy failed is not retried until $BRANCH moves on;
+# to retry it, delete $STATE/failed/COMMIT and start docs-deploy.service.
+set -euo pipefail
+
+STATE=/var/lib/docs-deploy
+repo=$STATE/repo
+
+if [[ ! -d $repo/.git ]]; then
+    git init -q "$repo"
+fi
+git -C "$repo" fetch -q --no-tags "$REPOSITORY" "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+commit=$(git -C "$repo" rev-parse "refs/remotes/origin/$BRANCH")
+
+deployed=$(cat "$STATE/deployed" 2>/dev/null || true)
+[[ $commit == "$deployed" ]] && exit 0
+if [[ -f $STATE/failed/$commit ]]; then
+    echo "$BRANCH is at $commit, whose deploy failed; ${deployed:-nothing} stays deployed"
+    exit 0
+fi
+
+git -C "$repo" checkout -q --force --detach "$commit"
+git -C "$repo" clean -q -ffdx
+
+echo "deploying $commit (was ${deployed:-nothing})"
+GHOST_DEPLOY_KEY=$(cat "$CREDENTIALS_DIRECTORY/deploy-key")
+export GHOST_DEPLOY_KEY
+if ! ghost nixos deploy "$INSTANCE" --flake "$repo#docs"; then
+    mkdir -p "$STATE/failed"
+    touch "$STATE/failed/$commit"
+    echo "deploying $commit failed; ${deployed:-nothing} stays deployed" >&2
+    exit 1
+fi
+printf '%s\n' "$commit" >"$STATE/deployed"
+echo "deployed $commit"

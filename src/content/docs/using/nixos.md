@@ -1,0 +1,160 @@
+---
+title: NixOS deploys
+description: Deploy a NixOS instance from CI with a Deploy key instead of your account key.
+---
+
+`ghost nixos deploy` builds a NixOS instance's configuration on a GhostRack
+builder and deploys it. Your account key signs it by default. A CI job can
+use a Deploy key instead, so the job never holds a key that can move funds,
+delete instances or change the account. Builds the key starts are charged to
+the account.
+
+When you build or deploy a local flake, Ghost uploads its source directly
+to a Nix location. Use the current Ghost CLI for local flakes. Hosted
+references such as `github:org/repo` are fetched by the builder.
+
+## Deploy from CI
+
+Create a Deploy key under [Account → Deploy keys](https://ghostrack.io/account#deploy-keys-title)
+for the instances the job deploys, and save its secret in the job's secret
+store as `GHOST_DEPLOY_KEY`. The job then runs `ghost nixos deploy`:
+
+```sh
+ghost nixos deploy "$INSTANCE" --flake-ref "github:org/repo/$COMMIT#app"
+```
+
+With `GHOST_DEPLOY_KEY` set, `ghost nixos deploy`, `build`, `status`,
+`rollback` and `cancel` use the Deploy key and need no account key file.
+The key works only for the instances it names. `--local` and `--snapshot`
+need the account key.
+
+The account page shows when each key was last used and what the builds it
+started cost. Revoke a key there when the job no longer needs it; it stops
+at once.
+
+## Public cache
+
+`ghost nixos build --public` builds one output of your flake at a commit on
+a clean builder and releases it to `https://nix.ghostrack.io`, a cache
+anyone can read without an account. Your users then download your binaries
+instead of building them:
+
+```sh
+ghost nixos build --public "github:org/repo/$COMMIT#packages.x86_64-linux.app"
+```
+
+To read it, add these two lines to `nix.conf` (or `nix.settings` on NixOS):
+
+```text
+extra-substituters = https://nix.ghostrack.io
+extra-trusted-public-keys = nix.ghostrack.io-1:qCD2z1KtkfDfgWo3OmDg+htoTFcmrXoW7B21Jj0Rc7A=
+```
+
+The Nix app's **Public cache** panel lists your projects with their
+releases, storage, downloads and this month's cost. A project's page lists
+its releases: **Pin** keeps one however old it gets, and **Delete**
+withdraws it now. From the command line, `ghost nixos public list
+[REPOSITORY]` shows the same, and `ghost nixos public pin`, `unpin` and
+`delete` take a release's ID.
+
+Releases nobody downloads are withdrawn after a while, unless pinned.
+Storage is billed at the cache storage price and downloads at $3 per TB,
+daily. Trial accounts cannot publish.
+
+## Automatic builds and deployments
+
+Follow an exact branch or tag of a public repository. Each run uses the
+commit GhostRack observed and the complete `flake.lock` committed with it.
+Choose scheduled checks, verified source events, or both.
+
+- Scheduled checks accept `github:`, `gitlab:`, `sourcehut:` and `git+https:`
+  repositories. Choose an anchor time in UTC and an interval from 1 to 168
+  hours. Checks are spread over the following ten minutes. For `git+https:`,
+  use the final public Git URL that serves the repository directly.
+  The scheduled resolver does not follow HTTP redirects
+- For GitHub events, install GhostRack's GitHub App on the public repository,
+  then push to the branch or tag named in the rule. The first verified push
+  binds the repository to the rule
+- For Radicle events, name the public `rad:z…` repository. A canonical
+  branch follows the repository's default branch. Name its delegate's
+  `did:key:…` to follow a delegate branch or tag
+
+Choose a daily cap from 1 to 24 builds per instance or public project.
+Each output build counts separately. Builds use the normal remote-build
+rates, including failed builds that spent chargeable time on a builder.
+Unchanged revisions and checks without a build do not count. A new
+commit during a run replaces any older pending commit for that rule.
+
+### Deploy an instance
+
+In the instance's **Settings**, open **Automatic deployments** and choose
+**Set up**. Enter the public source and its exact branch or tag and the name
+from `nixosConfigurations`. Choose a **Trigger** and save. **Edit**, **Pause**,
+and **Resume** are in the same section. Saving from Settings authorizes
+deployments directly for that instance.
+
+From the CLI, create a Deploy key that covers the instance and pass its ID.
+
+```sh
+ghost nixos automation set INSTANCE --deploy-key KEY_ID \
+  --source github:owner/config --kind branch --reference main \
+  --output server --time 02:00 --repeat-hours 24 \
+  --daily-limit 3 --max-seconds 3600
+ghost nixos automation status INSTANCE
+ghost nixos automation pause INSTANCE --version VERSION
+ghost nixos automation resume INSTANCE --version VERSION
+```
+
+Use the version shown by status for an edit, pause or resume. If the new
+generation fails its deployment health checks, the guest rolls back to
+the prior generation. A manual deploy or rollback accepted while the
+automatic build is running takes priority. Revoking a CLI rule's Deploy key
+prevents new deployments through that key. Editing and saving the rule from
+Settings authorizes future deployments directly.
+
+### Publish to the public cache
+
+Open **Nix → Public cache → Auto-publish to public cache**, or open the project's
+**Auto-publish to public cache** section to edit, pause or resume a rule. Enter the
+public source, then choose **Branch**, **Tag** or **Tag prefix**. **Flake output** starts at
+`packages.x86_64-linux.default`. Change it if your flake publishes a
+different output. GitHub and hosted Radicle rules default to **On branch or tag updates**.
+Choose **On a schedule** or **Updates and schedule** to set **Time** and **Repeat**. Set the **Time limit** in minutes. The initial
+**Daily limit** is 10 builds per project. To publish two outputs, add a
+rule for each output. They share the project's daily build cap.
+
+```sh
+ghost nixos public automation set --source github:owner/project \
+  --kind tag --reference stable --output packages.x86_64-linux.default \
+  --events --daily-limit 8 --max-seconds 3600
+ghost nixos public automation list
+ghost nixos public automation pause RULE --version VERSION
+ghost nixos public automation resume RULE --version VERSION
+```
+
+Use **Tag prefix** with a literal name such as `v` or `release/` to build
+each new matching tag. The rule starts in **Waiting for source** while
+GhostRack records the existing tags. Once enabled, the rule builds new
+matches on its configured triggers. If several tags arrive together,
+they are queued in discovery order and share the project's daily limit.
+A matching exact tag rule takes priority for the same output. Otherwise
+the longest matching prefix wins. A paused rule keeps its priority.
+
+If the worker loses its saved tag inventory, GhostRack takes a fresh
+baseline and builds tags discovered after it. Tags added during the gap
+are skipped.
+
+A tag name of 246 to 255 bytes on a `git+https://` source needs an
+updated builder. GhostRack retries it without charging for an
+incompatible builder.
+
+For GitHub or hosted Radicle, you can use events. For other public Git
+hosts, set a UTC time and repeat interval. Hosted Radicle tag rules
+need a delegate. With the CLI, use `--kind tag --reference 'v*'` for a
+prefix of `v`. For a single tag named `v`, use `--reference v`.
+
+Use the rule's latest build link to view the result in Nix. Prior
+releases retain their usual retention and pin settings. A failed build
+leaves the rule enabled for the next commit. If the ref is deleted or the
+repository stops being public, GhostRack keeps the current deployment and
+prior public releases.

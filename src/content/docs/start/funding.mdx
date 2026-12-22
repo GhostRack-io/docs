@@ -1,0 +1,176 @@
+---
+title: Funding your account
+description: Activate a GhostRack account and add funds with MMX or supported stablecoins.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+## What MMX is
+
+MMX is the native coin of the [MMX blockchain](https://mmx.network).
+To fund your GhostRack account with MMX, send it from your own wallet
+to the platform's deposit address with your account's memo, and
+GhostRack credits its US dollar value at the exchange rate in effect.
+[mmx.network](https://mmx.network) links to where you can get MMX.
+
+Without MMX, you can still open an account by
+[signing up with GitHub](/accounts/#signing-up-with-github). The
+[desktop app](https://github.com/GhostRack-io/desktop-app/releases/latest)
+includes an MMX wallet that can send your deposits.
+
+## USDC and USDT on the website
+
+Choose **Activate with USDC or USDT** when you activate your account key,
+or select **USDC or USDT** in **Billing** → **Deposits** when you are signed
+in. Choose the network and token, then copy the deposit address shown for
+that network. Send the token on that network without a memo.
+
+| Network | Accepted tokens |
+| --- | --- |
+| BNB Smart Chain | USDT |
+| Base | USDC |
+| Arbitrum One | USDC, USDT |
+
+Eligible balances across supported networks and tokens count toward the
+minimum shown on the website. GhostRack credits the funds once their
+transfer to its treasury is final. Smaller balances stay at the deposit
+address and can be topped up later. **Check deposits** refreshes the status.
+Use **Check an earlier address** with its version if the displayed address
+has changed. The website links treasury transfers in your deposit history.
+
+GhostRack values supported stablecoins at one US dollar per whole token.
+The one-time stablecoin activation fee comes out of the confirmed amount.
+The default $1.00 minimum and $0.01 fee give you $0.99 in spending credit.
+Top-ups have no application deposit fee. Account-closure refunds that
+qualify are paid in MMX.
+
+## Activating the account
+
+You need an [account key](/accounts/#creating-your-account-key) first.
+
+<Steps>
+
+1. To see the current deposit address, minimum amount, and required
+   confirmations, run:
+
+   ```sh
+   ghost account activation-terms
+   ```
+
+2. Send one or more native MMX payments to the returned address with your
+   exact 16-character `deposit_memo`. Their combined confirmed amount needs to
+   reach the activation minimum, so an undersized payment can be followed by
+   another.
+
+   Sending the deposit and activating the account agree to the
+   [Terms of Service](https://ghostrack.io/terms) and the
+   [Acceptable Use Policy](https://ghostrack.io/acceptable-use), and ask that
+   the service starts at once.
+
+3. Once the payments reach the confirmation minimum, GhostRack normally
+   records them within 10 seconds.
+
+4. To activate the account and check it, run the commands below. They need
+   no transaction IDs:
+
+   ```sh
+   ghost account activate
+   ghost account show
+   ghost account balance
+   ```
+
+</Steps>
+
+:::danger[Deposits are matched by their memo]
+A payment without a memo, or with a memo no account holds for 7 days, is
+sent back to the address that sent it, less 0.1 MMX; one below 1 MMX is
+kept. Copying the current
+[deposit memo](/accounts/#the-three-account-identifiers) exactly avoids this.
+You can see what became of a payment on the
+[deposit lookup](#looking-up-a-deposit).
+:::
+
+### What activation does
+
+- Activation creates the stable account alias and credits every confirmed
+  deposit for the derived memo at the effective MMX/USD exchange rate.
+- The activation minimum is 1 MMX by default, and six confirmations are
+  required by default. The current values are the ones `activation-terms`
+  returns, and the website's activation step shows them too.
+- Activation reads only the deposit receipts GhostRack has already recorded
+  and makes no chain query of its own. If the newest receipt has not been
+  recorded yet, a brief wait and a retry of the activation command is enough.
+- Activating an account key whose account exists already returns that
+  account, so a retry is safe.
+
+### Amounts in atomic units
+
+Amounts are reported in atomic MMX units; one MMX is 1,000,000 atomic units.
+
+## Adding funds later
+
+Send native MMX to the same published address with your exact current
+deposit memo. No separate claim command is needed.
+
+- GhostRack scans every 10 seconds for confirmed deposits and credits them
+  automatically at the effective MMX/USD exchange rate.
+- GhostRack records each confirmed receipt by its MMX transaction ID and memo.
+  A receipt is never credited twice, even after a rescan.
+- A retired memo from an earlier account key remains linked to the same
+  account, although the current memo is the one to use for new payments.
+
+## When the memo is missing
+
+GhostRack can only credit a payment by its memo. A payment that no account
+can take is handled like this, once it has its confirmations:
+
+- **No memo, or one that is not 16 memo characters:** sent back after about
+  24 hours.
+- **A well-formed memo no account holds:** kept for 7 days, because an
+  account still to be activated credits the deposits already sent to its
+  memo. If no account takes it by then, it is sent back.
+- **The memo of a closed account:** sent back after about 24 hours.
+
+A payment is sent back to its transaction's sender, the address that signed
+and paid for it, less 0.1 MMX, which pays for the return's transaction. A
+payment below 1 MMX is kept and not sent back. Only native MMX is credited
+or sent back.
+
+### Sent from an exchange
+
+When the payment came from an exchange, its sender is the exchange's own
+wallet, so the return reaches the exchange, not your exchange account.
+GhostRack cannot tell an exchange's wallet from a person's. In that case,
+the best way to get it back is to ask the exchange's support to credit the
+return to you, giving them both transaction IDs: the deposit's, from the
+exchange's withdrawal history, and the return's, from the
+[deposit lookup](#looking-up-a-deposit).
+
+### Looking up a deposit
+
+The deposit lookup tells you what became of a payment by its transaction ID,
+without logging in: credited, pending, being returned, returned (with the
+return's transaction and amount) or kept. It shows only what the chain shows
+anyway, never an account.
+
+- On the website: [Look up a deposit](https://ghostrack.io/deposits/lookup)
+  (`/deposits/lookup`), also linked from **Billing** › **Deposits**.
+- With `ghost`, which needs no account for it:
+
+  ```sh
+  ghost deposit lookup <transaction-id>
+  ```
+
+If a payment you sent to your own memo is listed as pending for a while, or
+sent back when you expected a credit, support can look into it with both
+transaction IDs.
+
+## Seeing your deposits
+
+- On the website, **Billing** › **Deposits** (`/billing/deposits`) lists your
+  deposits and says how to add funds.
+- With `ghost`, `ghost account balance` shows your balance and
+  `ghost account deposits` lists your deposits.
+
+What the balance pays, and what happens when it runs low, is on
+[Pricing and billing](/start/pricing/).

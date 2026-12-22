@@ -1,0 +1,108 @@
+---
+title: Snapshots
+description: Take a snapshot of an instance's disk and return the disk to it in seconds, for example after each CI job.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+A snapshot is a copy of an instance's root disk, kept on its host, which the
+disk can return to later. It covers the disk only: memory and running
+processes are not part of it. It is crash-consistent, as the disk would be
+after a power loss. A client with `ghostd` may freeze the filesystems around
+the moment it is taken.
+
+A snapshot is not a backup. It lives on the instance's host, can be removed
+when its host needs the space, and is lost with the host. A
+[backup](/using/backups/) is what keeps data safe.
+
+## Taking and using snapshots
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The instance's **Snapshots** tab takes a snapshot, with a name if you like,
+and lists the snapshots with their size and state. **Reset** returns the disk
+to a snapshot, and **Delete** removes one. A reset asks for an approval with
+the account key, as a reinstall does; taking and deleting a snapshot need
+none.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance snapshot create <INSTANCE> --name ci-base --wait
+ghost instance snapshot list <INSTANCE>
+ghost instance snapshot reset <INSTANCE> ci-base --wait
+ghost instance snapshot delete <INSTANCE> ci-base
+```
+
+</TabItem>
+</Tabs>
+
+An instance keeps up to 3 snapshots by default. Taking one more replaces the
+oldest. A reset forces the instance off, since the disk is being thrown away,
+returns the disk to the snapshot and starts the instance again, also when it was
+stopped. The snapshot stays, so the same one serves every reset.
+
+## A clean instance for each CI job
+
+Set the instance up once, take a snapshot, and reset to it after each job so
+that no run sees what the last one left behind:
+
+```sh
+ghost instance snapshot create <INSTANCE> --name ci-base --wait
+# after each job:
+ghost instance snapshot reset <INSTANCE> ci-base --wait
+```
+
+If a reset says `evicted_for_space`, the host removed the snapshot to make room.
+That is the cue to set the instance up and take the snapshot again.
+
+## Snapshot space
+
+An instance's disk is split when it is created: the guest sees most of it, and
+the rest, the snapshot space, is kept so that snapshots have room. The disk's
+size, and its price, stay what the offering says.
+
+- By default the snapshot space is 5% of the disk, at least 1 GiB and at most
+  25%, and never so large that the disk is smaller than the system needs.
+- Use the website's **Snapshot space** field or the CLI's `--snapshot-space`
+  flag to set a percentage from 0 to 50.
+- Use `--snapshot-space-size 4GiB` or `--snapshot-space-size 512MiB` for a
+  fixed size in whole MiB, up to half the disk. The guest needs enough room
+  for the chosen image, backup or copy. Use one flag on `ghost instance create`,
+  `reinstall` or `move`.
+- A reinstall with neither flag keeps the instance's setting. A clone or move
+  also carries the source's setting and lowers it if the copy needs more room.
+- 0 turns snapshots off and leaves the whole disk to the system.
+- An instance created before snapshots has no snapshot space.
+
+The instance's page shows how much of the disk the guest has written and, with a
+snapshot space, how much its snapshots hold. The host measures both once an hour.
+
+## When a snapshot is evicted
+
+A host removes snapshots only when an instance's disk use and its snapshots
+together pass the whole disk, the oldest snapshot first. The newest snapshot is
+kept when its size fits the snapshot space; where it does not, the Snapshots
+tab marks it **May be evicted**. Size the snapshot space above
+the use of the disk the snapshot was taken from. A CI runner commonly wants 20
+to 30%.
+
+## Keeping snapshots small
+
+- Running `fstrim -a` in the instance before the snapshot keeps the snapshot
+  small and makes free space cheap to write. An instance created before
+  this release needs one power off and on first, for its disk to pass the
+  discards on.
+- The first write to each block after a snapshot or a reset costs more: about a
+  millisecond per 64 KiB on hosts that keep disks as qcow2 files.
+- New instances' ext4 filesystems keep 0.1% for root, so the snapshot space is
+  not spent on a reserve inside the guest.
+
+## What deletes snapshots
+
+A reinstall, a redeploy of a container, an upgrade that changes the disk, a
+move to another host and the instance's deletion delete its snapshots, and the
+website says how many before a delete or a move, and `ghost` before a move. An upgrade of CPU and RAM alone
+keeps them. A snapshot that ended is listed for 7 days, with the reason.

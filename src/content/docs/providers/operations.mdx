@@ -1,0 +1,1416 @@
+---
+title: Operating a host
+description: Open and pause a host for rentals, watch it, handle incidents, update it, change its storage and capacity, and retire it.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+This page is for a host that is [set up](/providers/hypervisor/) and
+enrolled. The host's commands take its UUID, which `ghost provider hosts`
+lists; on the website every host has its page under **Provider**
+(`/provider/hosts/HOST_ID`).
+
+## Controlling rental admission
+
+```sh
+ghost provider hosts
+ghost provider host resume <HOST_UUID>
+ghost provider host pause <HOST_UUID>
+```
+
+<Steps>
+
+1. To find the host's UUID, run `ghost provider hosts`.
+2. You finish the pricing and network configuration and inspect the host:
+   its inventory, pricing, storage, and networking. At this point you can
+   also make the checks of [Checking a new host](#checking-a-new-host) that
+   need no rental.
+3. When the host is ready, you resume new rentals explicitly, with
+   `ghost provider host resume` or on the host's **Settings** tab; the
+   first time, with **Open for rentals** on its **Overview** tab.
+4. Last, you make the checks of the same section with a small test VM.
+
+</Steps>
+
+Every newly enrolled host starts paused, which gives you time to verify it
+before customers can rent it. It stays paused even after inventory and
+healthy heartbeats are visible.
+
+- A cloud host first needs its public path verified; see
+  [The host's public path](/providers/cloud-mode/#the-hosts-public-path).
+- Home hosts need no such check: each rental's public address is its
+  GhostRack-run gateway.
+
+A host's first opening waits for its opening checks, which its **Overview**
+tab lists: its agent online, a network test, its router's rules, its
+published prices and, on a cloud host, a verified public path. Until they
+pass, `ghost provider host resume` is refused with `host_not_ready`, which
+names what is missing. After the first opening, pausing and resuming work as
+before.
+
+Pausing admission before planned maintenance is the safe way to work on a
+host. Pausing affects only new rentals: existing VMs and work already queued
+for the agent continue normally. A host's admission can change 10 times in
+24 hours, and its privacy 10 times apart.
+
+### `ghost provider hosts`
+
+`ghost provider hosts` lists your hosts as the website's hosts table does:
+
+- each host's state (accepting, paused, unverified, offline, and so on);
+- when its agent was last seen;
+- its type, location, rentals, CPU, RAM and disk;
+- its SLA and prices.
+
+Retired hosts are left out unless you add `--retired`.
+`ghost provider host <HOST_UUID>` shows one host in full, and `--json`
+gives every field of every host.
+
+## Private hosts
+
+A host can be kept for your own instances and for the accounts you choose:
+a private host takes new instances of your own account and of the accounts
+on your list alone. The website's **Private hosts** page says so: a private
+host only allows your own account, or accounts on the allow list, to create
+instances on it; you can make a host private on its **Settings** tab; and
+private hosts are not visible to the public. No public page or read shows it: the catalog, an
+offering looked up by its ID, the counts of hosts and instances, the listed
+locations, the offerings on your public profile, its network tests and the
+status page all leave it out, and to anyone else its offerings are unknown.
+
+```sh
+ghost provider host private <HOST_UUID>
+ghost provider host public <HOST_UUID>
+ghost provider private-renters list
+ghost provider private-renters add <ALIAS>
+ghost provider private-renters remove <ALIAS>
+```
+
+- On the website a host is made private or public on its **Settings** tab,
+  and the list is the **Private hosts** tab under **Provider**.
+- The list is one for all your private hosts, up to 100 accounts, each
+  added by its alias (the `gh-` name its owner sees in
+  `ghost account show`). Your own account is always allowed and is not
+  listed.
+- Your own account and the accounts on your list see the private host's
+  offerings in the catalog, marked private: on the website while logged in
+  (Capacity and the offering's page show a **Private** tag) and in
+  `ghost catalog` signed with their account key. An account removed from
+  the list stops seeing them at once.
+- An allowed account rents a private host as any renter rents a public
+  one, at the listed price. Your own account is charged too, and your share
+  comes back to your earnings, as when you rent one of your public hosts.
+- A private host's offerings have IDs of their own: they never share an
+  offering with a public host of the same hardware, whose IDs stay as they
+  were.
+- Your public reliability record counts the rentals of your public hosts
+  alone: a private host's rentals, its outages and its abandoned instances
+  are left out of what is counted while it is private. Days counted before
+  you made it private stay as they were.
+- Making a host private, or removing an account from the list, leaves what
+  is there as it is: instances and local backups of accounts you no longer
+  allow keep running, reinstall, upgrade in place and are billed as before;
+  only their new instances, and restoring a local backup into a new
+  instance there, are refused. Before you confirm, the website and `ghost`
+  say how many there are; `ghost` asks for `--yes` when there are any.
+- Allowing an account lets it start instances on your private hosts, at
+  their listed prices.
+- Making a host public lists it in the catalog again at once.
+- Each change of a host's privacy and of the list is recorded in the
+  platform's audit.
+
+## Your host's upload speed
+
+The host's **Settings** tab has an **Upload speed** setting, in Mbit/s, which
+`ghost provider host upload-speed` sets and clears too. Renters see the lower
+of an instance's bandwidth limit and this speed, and an offering shows the
+lowest speed among the hosts it is placed on. Setting it to your connection's
+real upload speed keeps what renters expect in line with what the host can
+send. Without one, renters see the instance's limit alone. On a cloud host,
+the instances share this speed by their bandwidth limits when the line is
+full. On a home host they share the line both ways, and the host lowers their
+rates when the line starts to queue. The host then shapes what its default
+interface sends; a queue discipline of your own there is replaced.
+
+## Your provider name
+
+Renters see your provider under your account's alias (`gh-` and eight
+characters) until you choose a name of your own. A name you choose shows on
+Capacity, your public page, offerings, the quote before renting and your
+renters' instances. Your public page, your offerings and your renters'
+instances show your alias beside it, so renters can tell which account stands
+behind a name.
+
+```sh
+ghost provider name
+ghost provider name request "Northwind Compute" --website-url https://northwind.example
+ghost provider name request "Northwind Compute" --clear-website-url
+ghost provider name withdraw
+```
+
+On the website the same is the **Profile** tab under **Provider**. The
+optional **Website** field takes an HTTPS URL without credentials. Once
+approved, the link appears on your provider card and on your offering detail
+pages. Keep your approved name when you only want to update the website.
+Clear the field or use `--clear-website-url` to remove it. With neither CLI flag,
+the request retains your approved website. Adding, changing or clearing the
+website goes through the same paid review as a name change.
+
+- A name has 3 to 40 characters: letters and digits of one alphabet,
+  spaces, `.`, `-` and `&`. It starts with a letter or a digit, has single
+  spaces and no space at the end.
+- Names that differ only in case, in spaces, `.`, `-` or `&`, or in
+  characters that look alike (such as `0` and `O`, or `1` and `l`) count
+  as the same name, so a name that another provider has or has asked for
+  is taken. A name starting with `gh-`, and one containing the
+  platform's own names (such as GhostRack), is reserved.
+- A request costs the charge that `ghost provider name` and the Profile
+  tab show ($100). It is held from your available balance, above your
+  protected balance; trial credit and provider earnings do not pay it.
+  The operator approves or rejects each request by hand: an approval
+  charges the held amount and your name shows at once; a rejection
+  releases it and says why. You can withdraw an open request, which
+  releases it too, and have one request open at a time, and at most three
+  requests in 30 days. Every request is charged the same, a first name and
+  a change alike.
+- The operator can set a name back to your alias, for example when it
+  impersonates someone, with a reason in a notice to you. This also removes
+  your website. The charge of the approved name is not refunded then.
+- Filters and lists that take a provider, such as
+  `ghost catalog --provider` and the accounts allowed on your private
+  hosts, keep taking the alias.
+
+## Watching a host
+
+```sh
+ghost provider host <HOST_UUID>
+ghost provider host metrics <HOST_UUID> --resolution current
+ghost provider host metrics <HOST_UUID> --resolution daily
+ghost provider host instance-usage <HOST_UUID> <INSTANCE_UUID> --resolution 15m
+```
+
+These show everything the platform knows about a host, and what it and its
+rentals are using.
+
+- **The detail** shows the last heartbeat and the health the agent derived
+  from its own measurements, the agent version and uptime, hardware with the host's CPU score
+  ([how it is measured](/reference/cpu-score/)), the
+  inventory revision, the revisions of the host's capacity with their reasons
+  (`capacity_revisions`, the newest first), and per NUMA node and storage pool
+  how much of the saleable capacity rentals hold.
+- It also shows the image cache (`image_cache`) of a host that downloads the
+  catalog's images ahead of demand, every host by default: each image with
+  its state and why, and what the cache takes of its limit and filesystem
+  ([the image cache](/reference/hypervisor-config/#the-image-cache)).
+- **Metrics** carry CPU busy and steal time, load, memory and hugepages, disk
+  I/O and SMART health per pool and device, traffic per uplink, and
+  temperatures, at the current, 15-minute, daily, and monthly resolutions
+  ([what the agent reports](/reference/hypervisor-config/#metrics)).
+- Each metrics row also sums the rentals' usage for the same period, so the
+  platform's overhead is visible. A current row counts only running rentals
+  sampled since their last power change, reinstall, or restore.
+- **A single rental's usage** is available at the resolutions the renter sees,
+  which helps you find a noisy neighbour.
+
+### On the website
+
+- The host's **Overview** tab (`/provider/hosts/HOST_ID`) shows graphs of
+  CPU, RAM, uplink traffic and the root pool's disk, from the last hour to a
+  year, and the current readings. CPU is the share of all the host's CPUs,
+  and the root pool holds the rentals' disks, so a backup pool's traffic is
+  not in the graph; the Usage tab's disk columns count every pool.
+- Its **Usage** tab shows the history each UTC month (the default), each UTC
+  day, or every 15 minutes.
+- Its **Mesh** tab lists its peer links, their kind, state and linked-since time,
+  followed by daily WAN/LAN traffic and LAN earnings for the last 30 days.
+  Your own hosts link to their Mesh pages; another provider's host is identified
+  only by its public address when available.
+- **Rentals** shows each rental's usage
+  (`/provider/hosts/HOST_ID/rentals/INSTANCE_ID/usage`), with the graphs its
+  renter sees, and also each month by default.
+
+### The host's Overview tab
+
+The **Overview** opens with the host's **Health**: the agent, the
+[conditions](/reference/hypervisor-config/#host-conditions) and the host's
+open incidents. Then come:
+
+- the host's graphs;
+- **Status**: the readings, a table each for the NUMA nodes, storage pools,
+  uplinks, temperatures and disks, then what the running rentals use;
+- **Capacity details**: what the host offers for rent under the capacity
+  revision in force:
+  - its vCPUs (`cpu_core_limit_per_numa_node` times its NUMA nodes);
+  - the RAM and the disk that come with them (`memory_bytes_per_cpu_core`
+    and `root_storage_bytes_per_cpu_core` times those vCPUs);
+  - what its rentals hold of each, running or stopped, and its VMs;
+  - the RAM and disk per hardware thread, which every size is derived from,
+    and its prices on one line;
+
+  then what each NUMA node offers and its rentals hold,
+  every size of the host with its RAM and disk and whether it is offered (the
+  Sizes table's **VM** and **Container** columns say Yes or No for each, and
+  it lists Shared 8x, for containers only), and what is reserved of each
+  storage pool.
+
+A host with several [capacity profiles](#add-a-capacity-profile) shows each
+one apart, named by the drive class and the ID of its root pool, such as
+**NVMe · vg0/guest-root** or **HDD · vg1/bulk**, the first profile first:
+
+- its **Disk** and **Disk per thread**, with what the rentals on its pool
+  hold;
+- its own **Sizes** table, with its own disk;
+- its price among the host's prices;
+- in the list of capacity revisions, a **Disk per thread** column with each
+  profile's disk at that revision.
+
+The vCPUs, the RAM, the VMs and the RAM per thread are the host's, shown once.
+A host with one profile looks as it did.
+
+A cloud host's **IP addresses** follow its **Hardware** and **Network
+tests**: whether an address has answered through it, and the addresses of
+the IP pools that serve it (the first 50 of each pool, the rest on the pool's
+page) with their gateway and state.
+
+The agent judges its readings itself and reports what is worth your attention
+as a condition of the host, which you get as an incident for as long as it
+lasts. A warning leaves the host as it is. A critical condition degrades the
+host: it takes no new rentals until the condition is over, and its instances
+keep running. Every condition is listed under
+[Host conditions](/reference/hypervisor-config/#host-conditions).
+
+### The daily CPU benchmark
+
+Once a day, at a random time of its own, the agent runs a CPU benchmark on
+one core of the host for about a minute and reports the result. The agent
+carries the benchmark itself, built the same way for every host, so the
+figure reflects your processor and not the operating system you chose. The
+best score of the host's last 7 runs is its CPU score, which renters see on
+the host's offerings and on their instances; the figure and how it is worked
+out are on [How the CPU score is measured](/reference/cpu-score/).
+
+The run does not start while the agent waits for the backend to accept it
+or while the host's network tests run, and it waits for the next day's turn
+after a failed run. It needs about 400 MiB of free memory and skips the one
+workload that needs it when the host has less, in which case the host shows
+no score until a complete run succeeds.
+
+## Reviewing incidents
+
+```sh
+ghost provider incidents
+ghost provider incidents --state open --severity error
+ghost provider incident get <INCIDENT_UUID>
+ghost provider incident acknowledge <INCIDENT_UUID>
+ghost provider incident resolve <INCIDENT_UUID>
+```
+
+<Steps>
+
+1. You review the inbox as part of normal operations; doing so regularly
+   keeps you ahead of problems.
+2. You acknowledge an item while you are working on it.
+3. You resolve it after the underlying condition is fixed.
+
+</Steps>
+
+GhostRack records actionable host warnings without waiting for a renter to
+open a support request. If it observes the same condition again, the stable
+incident is reopened instead of creating an unrelated warning. Acknowledging
+or resolving an incident does not itself change the host or VM.
+
+On the website, **Provider** › **Incidents** (`/provider/incidents`) lists
+them with their **State** (**Open**, **Acknowledged** or **Resolved**) and
+**Severity** (**Critical**, **Error**, **Warning** or **Info**) in columns of
+their own, filtered by either, and a host's **Overview** lists its open ones
+the same way.
+
+### What an incident reports
+
+The inbox deduplicates host outages or degraded health, failed work,
+root-storage pressure, telemetry gaps, invalid telemetry excluded from
+billing, and a bandwidth reading well below the host's previous reading
+against the same test server. It links each item to the affected host or job
+where applicable.
+
+- Incidents show the first and latest occurrence, count, affected resource
+  IDs, and a recommended action.
+- Their context is limited to operational data and does not contain renter
+  SSH keys, startup commands, or guest initialization secrets.
+- A failed address check opens no incident; the pool listing shows it.
+
+### Which failed work is yours
+
+A failed job is an incident only when it failed on the host's side, one for
+each kind of job, step, and error. A failed job is not yours:
+
+- when it failed at a step the platform runs itself, such as setting up a
+  home VM's gateway;
+- when the renter caused it, such as a restore the renter did not authorize
+  in time;
+- when a guest starts no operating system again after its renter's reboot,
+  reset, upgrade or restore, because that system is the renter's.
+
+A guest that does not boot a catalog image when it is created or reinstalled
+is still an incident for you to look into.
+
+## Uptime and outages
+
+Every time a host stops answering, GhostRack records an outage of it: when it
+began, when it ended, and why. **Provider** › **Uptime** (`/provider/uptime`)
+lists them, and each host's **Overview** links its own.
+
+```sh
+ghost provider uptime
+ghost provider outages
+ghost provider outages --host <HOST_UUID> --from 2026-09-01 --to 2026-09-30
+ghost provider outage <OUTAGE_UUID>
+```
+
+The top of the page has a **Total** section (**Outages**, **Length**,
+**Counted**, **Excused** and **SLA cost**), and shows each host's uptime over
+the last 30 and 365 days beside the SLA you chose for it, and says **Below target** where the
+host is under it. A period counts from the host's enrollment when that is
+later, and to its retirement when it was retired. Next to the uptime it shows
+the downtime that counts (**Counted**), the part excused as the platform's,
+and the SLA credits (**Credits**) of the outages that began in the period.
+Percentages are shown without trailing zeros. The hosts come by label, 100
+at a time: with more than that, **Next hosts** and **First hosts** under the
+table turn the page, and the outages below keep their place. The same list is
+`ghost provider uptime`: it prints `"more": true` while hosts follow, and
+`--after` with the last host's ID reads the next.
+
+Retired hosts are hidden from that list, so a machine you re-enrolled shows
+once, under its current host. **Show retired hosts** under the table (or
+`ghost provider uptime --retired`) lists them too, each marked with the day
+it was retired and the end of its ID. Their outages stay in the list below
+either way, because the credits are tied to them.
+
+Below it, every outage is listed, newest first, with:
+
+- when it began (**Started**) and ended (**Ended**, after it; an outage that
+  lasts says **Ongoing**) and how long it was, and why: **No heartbeat**, **Operator** or **Maintenance**;
+- the time that counts against the host, and the part excused when GhostRack
+  itself was at fault (for example when its backend could not be reached), so
+  that time is on neither the host's uptime nor a customer's credit;
+- the rentals it touched, the ones billed on the host while it was down;
+- what it cost in SLA credits, which reads **Settling** until it is final.
+  Credits are written a few minutes after an outage ends, one for each
+  rental, so a long outage can show a partial amount until the last is
+  written.
+
+The filters narrow the list to one host and to the UTC days the outages began
+on (the last 365 days by default); the totals under the list are those of every
+outage the filters match, not only the page shown. Opening an outage lists its
+rentals, each with the multiple of its base price it was credited at and the
+credit, and links the incident the outage raised while that incident still
+records it.
+
+The page counts downtime as the credits count it, excusing the part that is the
+platform's fault. The hosts list shows the same 365-day figure for each host.
+See
+[SLA tiers](/providers/overview/#sla-tiers) for the credits and
+[When earnings become MMX](/providers/payouts/#when-earnings-become-mmx)
+for how an unsettled outage holds back their conversion.
+
+## Updating the agent
+
+```sh
+curl -fsSL https://api.ghostrack.io/install/hypervisor.sh | sudo sh
+```
+
+To update, run the [install command](/providers/hypervisor/#installing-the-agent)
+again. It installs a newer release, restarts a running agent (the agent
+resumes its work from its journal), and reports when the installed release
+is already current.
+
+- Updates are best scheduled like reboots: pausing new rentals first keeps
+  work from queueing during the restart.
+- An agent can also update itself once you approve a release; see
+  [Remote updates](#remote-updates).
+- `ghostrack-hypervisor --version` prints the installed release, which the
+  agent also reports to GhostRack; a binary not installed by the script
+  reports `dev`.
+
+### Remote updates
+
+An agent takes a new release over its own heartbeat, so a host needs no open
+port and no SSH login for it. The **Agent updates** section of a host's
+**Settings** tab shows the installed release, the one on its way, and the last
+attempts. `ghost provider agent-update` does the same from a terminal.
+
+The first update to a version that can do this is by hand, with the install
+command above. Until then the host shows "Update by hand" and GhostRack sends it
+nothing.
+
+#### Choosing how a host updates
+
+A host starts on the **manual** policy: nothing is installed until you approve
+one exact release. An approval lasts for that release only, so the next one asks
+again. While nothing else is on its way, you can also approve the channel's
+current release at any time.
+
+On the **automatic** policy, a host takes the releases GhostRack rolls out, with
+no approval from you. It suits hosts you do not watch closely, with a window
+that fits them. Either way a rollout never overrides your policy, your
+window or a pause, even for a release that is about to leave the support window.
+
+```sh
+ghost provider agent-update show <HOST_UUID>
+ghost provider agent-update approve <HOST_UUID> <RELEASE>
+ghost provider agent-update set <HOST_UUID> --policy automatic
+```
+
+#### Updating all hosts
+
+The **Agents** tab of your provider pages lists every enrolled host with the
+release its agent runs and where it stands: up to date, update available,
+updating, failed, offline, or update by hand. **Update** on a row approves the
+channel's newest release for that host, or tries a failed release again, as the
+host's own page does.
+
+**Update all** updates every host that can take the newest release, one host
+at a time, so a bad release reaches one host rather than all of them:
+
+- The next host starts only once the one before runs the new release and has
+  reported back healthy.
+- A host that fails or rolls back stops the update, and the hosts after it stay
+  as they are. The same holds for a failure caused by an outage, such as a
+  download that did not come through: nothing is retried on its own, so check
+  the failed host, then press **Update all** again when you are ready.
+- A host that stops reporting while it is being updated holds the next one
+  back, because the new release may be what cut it off. After a day without a
+  report it counts as failed (offline) and the update stops. A host you retire
+  meanwhile is left out, and the update goes on with the next.
+- A host that is offline, paused, refusing remote updates on the machine, or
+  outside its window when its turn comes is skipped and shown as such. It is
+  not waited for; you can update it on its own later. A host that GhostRack's
+  own rollout is already updating to another release is skipped too.
+- **Stop** leaves the hosts not started yet as they are. The host being updated
+  finishes its update.
+
+GhostRack keeps the update going, not your browser: closing the page changes
+nothing. Pressing **Update all** approves the release for each of those hosts as
+its turn comes, as an approval on its page would, and each approval is recorded.
+Only the channel's signed release can be installed this way, so a website
+session is enough. Each host's update runs as [during an update](#during-an-update)
+describes, so its instances keep running.
+
+```sh
+ghost provider agent-update list
+ghost provider agent-update all
+ghost provider agent-update stop
+```
+
+#### Windows and pauses
+
+A weekly window limits when an update may be applied: chosen days, a start time
+and a length of 1 to 24 hours, all in UTC. A window may run into the next day.
+Without one, a host may apply an update at any time. The download happens
+whenever the order arrives, so the apply itself needs no network.
+
+A pause holds updates, until a time you choose or until you resume them. It
+suits a busy week, or a maintenance of your own.
+
+```sh
+ghost provider agent-update set <HOST_UUID> --days sat,sun --start 02:00 --hours 4
+ghost provider agent-update set <HOST_UUID> --clear-window
+ghost provider agent-update pause <HOST_UUID> --until 2026-11-30T12:00:00Z
+ghost provider agent-update resume <HOST_UUID>
+```
+
+#### Refusing remote updates on the host
+
+The file `/etc/ghostrack/no-remote-updates`, whatever it holds, stops the agent
+from taking any order, and its host shows "Disabled on the host". This is your
+guarantee on the machine itself: it holds whatever the policy says, and
+GhostRack cannot change it. An attempt already approved waits until the file is
+gone. An update that has begun to change files finishes first.
+
+```sh
+sudo touch /etc/ghostrack/no-remote-updates
+```
+
+#### During an update
+
+- The agent downloads the release and checks its signature against the release
+  key built into it, and accepts only a release newer than its own. Nothing
+  goes back to an older release remotely.
+- At the apply, it holds new work and waits up to 10 minutes for the steps under
+  way, never interrupting one. If they run longer it takes work again and tries
+  an hour later, still within your window.
+- New work stays held during the update itself, usually a few minutes.
+- When a release changes the dependency installer, the update installs packages
+  with `apt-get`, as the install command does, which can add up to 30 minutes.
+- The binary is replaced and the agent restarts, which is the same restart as an
+  update by hand. Instances keep running, and configuration, keys, journals,
+  enrollment and storage are not touched.
+- The new agent must start and reach GhostRack. One previous binary is kept: an
+  agent that crashes, or that GhostRack refuses, goes back to it. That release is
+  then not tried again until you or GhostRack ask for it.
+- An outage of GhostRack or of the network causes neither a restart nor a
+  rollback; the update finishes once the agent is heard again.
+
+Nothing is retried on its own after a failure. You can try the release again
+from the host's page, or with `ghost provider agent-update retry <HOST_UUID>`,
+and cancel an attempt with `ghost provider agent-update cancel <HOST_UUID>`
+until it is being applied. The host's page says "Updated" only once the agent
+has confirmed it.
+
+`sudo ghostrack-hypervisor update status` shows the same on the host. A run of
+the install command during an update refuses, and afterwards it resets the
+updater.
+
+#### Failure codes
+
+An attempt that did not go through shows one of these codes, with a short
+detail:
+
+| Code | What happened |
+| --- | --- |
+| `deferred_busy` | Steps were still running after 10 minutes; it tries again in an hour. |
+| `unconfirmed` | The new agent runs but has not reached GhostRack yet. |
+| `download_failed`, `stage_failed`, `stage_lost` | The download or its copy on the host failed. |
+| `insufficient_disk` | The host needs three times the archive and 1 GiB free. |
+| `checksum_mismatch`, `archive_invalid`, `archive_too_large` | The download is not what the release names. |
+| `manifest_invalid`, `signature_invalid`, `wrong_channel`, `wrong_version`, `bad_url`, `bad_order` | The release failed its checks, so nothing was installed. |
+| `not_newer` | The host already runs this release or a newer one. |
+| `release_rejected` | This host rolled this release back before. |
+| `locally_disabled` | The file on the host refused it. |
+| `window_passed` | The window closed before the apply began. |
+| `deps_failed` | The dependency installer failed; the agent was not changed. |
+| `binary_does_not_run`, `swap_failed`, `state_write_failed`, `state_unreadable` | The agent could not be replaced. |
+| `crash_loop`, `no_start`, `backend_refused` | The new agent did not stay up or was refused, and the previous one is back. |
+| `commit_failed`, `rollback_failed` | The last step failed; running the install command again settles the host. |
+| `updater_did_not_run`, `updater_interrupted` | The updater never took over, or kept being interrupted. |
+| `no_progress`, `apply_timed_out` | The agent went 24 hours without progress while it stayed online. |
+
+### Updating within the support window
+
+GhostRack serves every release of the agent for at least 90 days after it
+was built (a release's name starts with its build time, such as
+`20261010T120000Z-…`). Your host's page shows the release it runs and until
+when it is served; from 14 days before the end it says "Support ends …:
+update it". To stay
+within the window, you can update before then by running the install command
+above.
+
+### When a release is no longer served
+
+Once GhostRack stops serving a release, it still accepts the agent's
+heartbeats and metrics and what the work the host was already doing needs
+to finish (its progress, its results, a backup's transfers). It does not
+accept the agent's other requests, and it names the release to install.
+
+- The agent logs that once as an error, keeps its VMs running and its
+  heartbeats and metrics going, and finishes the work under way.
+- `sudo ghostrack-hypervisor check` shows it, and you get a critical incident
+  naming the host and the command, which resolves once the host runs a
+  release that is served.
+- Until then the host stays up and degraded: no outage opens, but it takes no
+  new rentals and starts no new work, so your renters' requests for its VMs
+  (starting, stopping, backing up, deleting) wait until the agent is updated.
+- An updated agent is served again as soon as its first heartbeat arrives.
+- An agent of a release that is no longer served cannot enroll a new host
+  either, so the current release comes first.
+
+When GhostRack no longer speaks the agent's control protocol, it treats the
+agent the same way; see [The control protocol](/reference/hypervisor-config/#the-control-protocol).
+
+## Applying system updates
+
+With `unattended-upgrades` disabled, as
+[set up](/providers/hypervisor/#turning-off-unattended-upgrades), you apply
+updates yourself in a maintenance window, while you watch the host:
+
+<Steps>
+
+1. Pausing new rentals, as for any reboot, keeps work from queueing during
+   the restart. To pause them, run `ghost provider host pause <HOST_UUID>`.
+2. To upgrade, run `apt-get update && apt-get upgrade`.
+3. An upgrade that leaves a new kernel waiting for a reboot is best followed
+   by a reboot of the host.
+4. To resume new rentals, run `ghost provider host resume <HOST_UUID>`.
+
+</Steps>
+
+Scheduling reboots and hypervisor upgrades lets you handle active guests
+deliberately.
+
+## The capacity check at every start
+
+Before it serves anything, every start of the agent checks that the machine
+still has the capacity GhostRack accepted for the host:
+
+- as many logical CPUs on every allowed NUMA node as the CPU limit;
+- in each node's `MemTotal`, the guests' RAM and 0.5 % of it;
+- room in each root pool for its profile's smallest size beside the router's
+  volume and the backup scratch, the disks of existing guests counting as
+  room.
+
+Free or available RAM plays no part. The margin of 512 MiB that enrollment
+asked for is not needed any more, so a BIOS, firmware or kernel change that
+takes a little of a node's RAM is fine.
+
+### A machine that has less
+
+A machine with cores or SMT turned off, RAM removed or a smaller root pool
+still starts, and the agent logs the shortfall with its numbers.
+
+- The host is then degraded (the **Accepted capacity**
+  [condition](/reference/hypervisor-config/#host-conditions)): it takes no new
+  rentals, its instances keep running, and its inventory is not updated until
+  the machine has the capacity again.
+- The agent never lowers an accepted limit to fit, so restoring what is
+  missing is the way back.
+- It checks the whole machine again with every inventory, every 15 minutes
+  or sooner, and the host is healthy again once the machine passes.
+- `sudo ghostrack-hypervisor check` makes the same check without starting the
+  agent and fails on such a machine, naming the shortfall.
+
+A configuration that is not the host's, with another mode, location or
+capacity than GhostRack accepted, is another matter. The agent does not start
+with it and says what to restore.
+
+A root pool enrolled before VMs were counted by their CPU shares may lack the
+room for the metadata of that many disks, a file pool 4.5 MiB for each and a
+thin pool its volumes' share of its metadata. The agent logs it and the host
+keeps selling its disk as far as it goes. Extending the pool, or a thin pool's
+metadata with `lvextend --poolmetadatasize`, comes before raising the host's
+capacity (see [Add disks to the root pool](#add-disks-to-the-root-pool)).
+
+## Add disks to the root pool
+
+A root pool that is short of room can be grown while the host rents out
+instances. How depends on its layout:
+
+- A **thin LVM** pool grows with the volume group: you add a physical volume,
+  extend the thin pool with `lvextend`, and extend its metadata with
+  `lvextend --poolmetadatasize` when it holds more volumes than the metadata
+  covers.
+- A **file** pool grows with its filesystem, which you extend on its drive,
+  or on the larger drives you have moved it to.
+
+The agent reads the pool's size again with every inventory, which it sends
+when it starts and every 15 minutes, and GhostRack offers what the pool has
+room for. Growing a pool keeps its profile's disk per hardware thread, so more room
+lets the host hold more of its sizes, and selling more vCPUs is a
+[change of the capacity](#change-a-hosts-capacity) with `update-capacity`.
+That works on every host, the one with a single profile and the one with
+several.
+
+## Add a capacity profile
+
+A host can sell disks of another kind beside its first ones: a second root
+pool with its own disk per hardware thread and its own compute price. A host with NVMe
+drives can offer 64 GiB of fast disk for each vCPU and, on a pool of hard
+drives, 1 TiB for each. The CPUs and the RAM are the host's, shared by every
+profile, and each profile is a capacity profile with one root pool. A host
+that has its pools ready when it is set up gets its profiles in the same run,
+by repeating `--root-pool` in
+[setup](/reference/hypervisor-config/#writing-it-with-setup). For a
+noninteractive setup, repeat `--root-cpu-thread-limit` in the same order.
+
+<Steps>
+
+1. You prepare the pool on drives of its own, as for
+   [enrollment](/providers/hypervisor/#preparing-storage): its own volume group
+   for a thin LVM pool, or its own filesystem, mounted, for a file pool.
+   Two root pools do not share a volume group or a drive.
+
+2. You stop the agent and change `hypervisor.toml`. Each
+   `[[capacity_profiles]]` table names its pool by the pool's `external_id`;
+   here the host's first pool is `vg0/guest-root`:
+
+   ```toml
+   [[lvm_storage_pools]]
+   external_id = "vg0/guest-root"
+   kind = "root"
+
+   [[capacity_profiles]]
+   root_pool = "vg0/guest-root"
+   root_storage_bytes_per_cpu_core = "64G"
+   cpu_thread_limit = 48
+
+   [[lvm_storage_pools]]
+   external_id = "hdd/guest-root"
+   kind = "root"
+
+   [[capacity_profiles]]
+   root_pool = "hdd/guest-root"
+   root_storage_bytes_per_cpu_core = "1024G"
+   cpu_thread_limit = 16
+   ```
+
+3. You run `sudo ghostrack-hypervisor update-capacity --reason "Add the
+   hard drives"` and start the agent.
+
+4. You set what the profile earns on the host's **Pricing** tab, or with
+   `ghost provider set-pricing` and a [parts file](/providers/pricing/#publishing-with-ghost).
+
+</Steps>
+
+- With more than one root pool, every root pool has a `[[capacity_profiles]]`
+  table with its `root_pool`, `root_storage_bytes_per_cpu_core`, and
+  `cpu_thread_limit`, including the first pool. Leave out the flat
+  `root_storage_bytes_per_cpu_core`.
+  The primary profile is the one on the pool that holds the host's state, the
+  router VM of a cloud host and the address check: the pool the state's
+  `pool.json` names, kept as the first table, or the first table's pool
+  before the host is enrolled. It is no setting of its own; it changes with a
+  [move of the primary](#move-the-primary-pool).
+- The added pool keeps the same room as the primary's, beside the root
+  storage of its profile: the router's 3 GiB and the address check's 1 GiB on
+  a cloud host, the state's room and 32 GiB of backup scratch. The pool must
+  hold that and the profile's smallest size.
+- A root file pool holds a marker file, `.ghostrack-pool.json`, which the
+  agent writes when the pool is added. A pool without it, or with another
+  pool's or host's, counts as missing: its drive is not mounted, and the host
+  is degraded until it is.
+- `update-capacity` checks the machine as enrollment does, with the room of
+  every root pool. It boots the smallest VM and the smallest container of the
+  new profile on its pool, on the first allowed node, with an SSH check, so
+  that the new storage path is proven before GhostRack hears of it.
+- GhostRack answers as it does to a raise of the capacity, and records the
+  next revision with a row for each profile. It does not accept a profile of a
+  pool that is too small for its smallest size, or one that shares a volume
+  group with another profile.
+- A profile that has no price is not offered. Its sizes are listed once you
+  publish what it earns.
+
+## Set a CPU limit for a capacity profile
+
+A host with 64 hardware threads can cap its SSD profile at 48 and its HDD
+profile at 16. Each limit applies across the host's NUMA nodes.
+Multi-root enrollment and capacity changes require a limit on every root
+profile. Backup pools need no CPU limit.
+Reservations count by share. One Shared 4x vCPU uses a quarter of a
+hardware thread. Stopped rentals still hold their reservations, and a move
+can hold capacity in two places until it finishes. The profiles continue
+sharing the host's hardware threads.
+
+**Pricing** and **Overview** use the limit when showing the profile's monthly
+compute total and omit sizes whose CPU reservation exceeds it. The **Pricing**
+form takes the total for that same CPU count.
+
+```toml
+[[capacity_profiles]]
+root_pool = "vg0/guest-root"
+root_storage_bytes_per_cpu_core = "64G"
+cpu_thread_limit = 48
+
+[[capacity_profiles]]
+root_pool = "hdd/guest-root"
+root_storage_bytes_per_cpu_core = "1024G"
+cpu_thread_limit = 16
+```
+
+For one root pool, move its flat `root_storage_bytes_per_cpu_core` into a
+single `[[capacity_profiles]]` table and name that pool as `root_pool`.
+
+- On a new host, set the limits before enrolling. On an existing host,
+  confirm it runs a release that supports `cpu_thread_limit` and let any
+  update finish before editing its configuration
+- Stop the agent and set the limits in `hypervisor.toml`. For a single
+  root pool, you can remove the `cpu_thread_limit` line to clear the cap. Run
+  `sudo ghostrack-hypervisor update-capacity --reason "Set profile CPU limits"`
+  and start the agent after the change is accepted
+- If the backend refuses a lower cap because rentals hold more CPU, restore
+  the accepted setting or choose a limit that covers the reservations. The
+  host's **Capacity details** shows the effective limits
+
+If you manually revert to an agent that cannot read the key, use
+`logical_cpu_limit` with the same value if that agent supports the earlier
+spelling. Otherwise, remove the unsupported lines to restart it. The backend
+continues enforcing the last accepted limits. After you reinstall and
+confirm a capable agent, copy the effective limits from **Capacity details**
+back into the configuration and run `update-capacity` to restore the
+agent's accepted state. Then use the same procedure to change a limit
+or clear the cap on a single root pool.
+
+## Remove a capacity profile
+
+A profile that no rental uses can be removed, which is the way to free the
+disks of a thin pool that cannot shrink. GhostRack accepts it when the pool
+holds nothing: no rental, no hold such as an upgrade's destination, and no job
+that names the pool.
+
+<Steps>
+
+1. You stop the agent.
+2. You delete the profile's `[[capacity_profiles]]` table, and its pool if you
+   want it gone.
+3. You run `sudo ghostrack-hypervisor update-capacity --reason "Remove the
+   hard drives"` and start the agent.
+
+</Steps>
+
+- The primary profile cannot be removed, since its pool holds the host's
+  state and the router VM. The agent refuses it before it asks GhostRack. To
+  remove it, you can [move the primary](#move-the-primary-pool) to another
+  profile's pool first.
+- A pool that held the primary is removed once the agent has removed the
+  old state there. Rentals that kept running through the move hold files in
+  it until they stop, and a thin pool's old state volume stays until the
+  host's next boot; the agent removes it at its next start after that.
+- Until GhostRack accepts the removal, an agent whose configuration lacks an
+  accepted profile does not start, and says to run `update-capacity`.
+- Once it is accepted, the profile's offerings leave the catalog, and the
+  agent no longer checks the pool's room or reports its slots. GhostRack keeps
+  the profile and its pool as history. A later profile on the same pool is a
+  new profile.
+
+## Move the primary pool
+
+The primary role, which holds the host's state, the router VM of a cloud host
+and the address check, can move to another capacity profile's pool. This is
+the way to remove the first profile, or to put the state on a faster drive.
+Every root pool keeps the room for it, and the target profile needs a
+published compute price.
+
+<Steps>
+
+1. You stop the agent: `sudo systemctl stop ghostrack-hypervisor`. The
+   rentals keep running.
+2. You run `sudo ghostrack-hypervisor move-primary --to hdd/guest-root`,
+   naming the target pool, and answer its question, or add `--yes`.
+3. You start the agent: `sudo systemctl start ghostrack-hypervisor`.
+
+</Steps>
+
+- The command checks the host first: the target is another profile's pool,
+  present and marked, with room for the state and, on a cloud host, the
+  router's volumes; no work is under way; a cloud host's router runs healthy.
+- GhostRack makes the target the primary, and the host's prices and limits
+  follow its profile. Nothing else changes in the same request.
+- The command copies the state to the target, checks the copy, puts the
+  target's `[[capacity_profiles]]` table first and switches
+  `/var/lib/ghostrack` to the new state. Running rentals keep the files they
+  have open; at their next start they use the new state.
+- On a cloud host the router stops while its volumes are copied to the target
+  and starts from them, about a minute in which cloud rentals have no
+  networking. Its old volumes are removed once it runs healthy.
+- A thin pool's old state volume stays mounted beneath the new state until the
+  host's next boot, and a file pool's old state while rentals that ran
+  through the move hold files in it. The agent removes the old state at its
+  next start after that, and the primary can move again once it is gone.
+- A run that stops keeps a record of how far it came. You can run the same
+  command again to go on, or `move-primary --undo` to go back while the move
+  has not finished.
+
+## Adding a backup pool to an enrolled host
+
+<Steps>
+
+1. You prepare the storage as for enrollment: a thin pool with zeroing
+   enabled, or a dedicated filesystem, mounted, with the pool's directory on
+   it.
+
+2. You add the pool to `hypervisor.toml` as a `[[lvm_storage_pools]]` or
+   `[[file_storage_pools]]` entry with `kind = "backup"`, as
+   [Preparing storage](/providers/hypervisor/#preparing-storage) shows.
+
+3. To check what the host would offer, run:
+
+   ```sh
+   sudo ghostrack-hypervisor check
+   ```
+
+4. To restart the agent, run `sudo systemctl restart ghostrack-hypervisor`.
+   The inventory it sends when it starts lists the new pool, and from then on
+   GhostRack places local backups in it and the catalog's `backup_limits`
+   count it.
+
+</Steps>
+
+You can add a backup pool to a host that is enrolled and rents out
+instances. Its mode and location stay as they were enrolled, and its
+capacity as GhostRack accepted it (see
+[Change a host's capacity](#change-a-hosts-capacity)). Only the storage pools
+change.
+
+### What `check` shows
+
+Without contacting GhostRack, `sudo ghostrack-hypervisor check` reads the
+configuration as the agent does when it starts, then lists every pool the
+host would offer with its kind, its storage backend, its capacity, and what
+of it the host keeps for itself. A backup pool it cannot find is shown as a
+warning with what it found. It ends with status 1, and says why, where:
+
+- the agent would not start;
+- the machine lacks the capacity GhostRack accepted (the agent would start,
+  and the host be degraded);
+- it could not read the pools.
+
+### Removing a backup pool
+
+A pool that holds local backups stays in the configuration until they are
+deleted. The agent does not start while a local backup's artifact is in a
+pool the configuration no longer names, with `backup pool holding N local
+backups is not configured any more (first: PATH); put the pool back in the
+configuration, or delete the backups first`. You can remove an empty backup
+pool.
+
+## Adding a backup store
+
+Add the [`[backup_store]` table](/reference/hypervisor-config/#backup-stores)
+to each host's configuration and restart its agent. On hosts sharing an
+SFTP store, use the same SSH address, user, directory and capacity budget.
+If the address is a single-label host name, use the same lookup settings
+on each host. For S3, use the same endpoint, bucket and prefix. Each host
+can use its own local store ID. The provider host's storage table shows
+the shared capacity and whether that host has access.
+
+### Removing a backup store
+
+Remove the table from the host's configuration and restart the agent. The
+remaining hosts can still restore and delete its backups. If you remove
+the final attachment, renters are notified and have 14 days for a host
+to reattach before GhostRack deletes their backup records. Remote parts
+are cleaned up only once a host can reach the store again.
+
+### A missing backup store
+
+An agent that cannot reach or verify its configured store leaves it
+attached and reports it as unavailable. Check its endpoint, credentials,
+and access to the bucket and prefix. If no host can reach it, GhostRack
+refuses new restore attempts and pauses storage charges. Retry the restore
+after a successful probe restores access.
+
+## A missing backup pool
+
+<Steps>
+
+1. You mount the drive or activate the volume group.
+2. The agent finds the pool again within a minute and sends a new inventory.
+   If it does not, restart it.
+
+</Steps>
+
+A backup pool holds nothing a running instance needs, so the agent starts
+without one it cannot find, as long as the root pool is there:
+
+- a file pool whose directory does not exist, or is on the host's root
+  filesystem or on another pool's filesystem (a drive that is not mounted
+  leaves its mount point there, an empty directory that is not to receive
+  backups);
+- a thin-LVM pool whose volume group or thin pool cannot be read.
+
+The agent leaves the pool out of its inventory and reports the condition
+*backup pool missing* with the pool's ID and what it found, which you get as
+an incident. It is a warning, and the host stays up and its instances run on.
+A missing root pool still stops the agent, because the instances' disks are
+in it.
+
+### While the pool is missing
+
+- GhostRack places no local backup in it.
+- GhostRack does not accept a restore of a backup in it, or a new instance
+  from one, and answers with `backup_pool_unavailable`.
+- It charges the backups' owners nothing for keeping them, which earns you
+  nothing for them either. Their owners see those backups as unavailable,
+  and why.
+
+### When the pool is back
+
+Before restores and storage charges resume, GhostRack has the agent check
+every backup's artifact in the pool:
+
+- a backup whose artifact is there with its recorded size is available
+  again;
+- one whose artifact is gone is marked lost. Its owner is told, it is
+  charged for nothing after the pool went missing, and it stays listed until
+  its owner deletes it.
+
+A backup deleted while its pool was missing leaves its artifact behind in
+the pool, since the agent could not reach it then. When the pool is back,
+and also whenever the agent starts and once a day, the agent asks GhostRack
+which of the backups it finds on the host GhostRack no longer has, and removes
+those leftovers. It never removes a backup GhostRack still has.
+
+## Hardware RAID
+
+Where the controller allows it, handing its drives to Linux (HBA or JBOD mode)
+and building the redundancy with Linux software RAID is the better setup.
+The platform then sees every drive: its model in the catalog, its SMART
+health, wear, media errors and temperature, and the array's level.
+
+A hardware RAID controller shows Linux one logical disk for each of its
+arrays and hides the drives. The agent knows such a disk by its driver
+(`megaraid_sas`, `mpt3sas`, `hpsa`, `smartpqi`, `aacraid`, `arcmsr`,
+`3w-sas`) and works with it as follows:
+
+- The catalog shows the array under the controller's name as a hardware
+  RAID array, with its level where that can be read: from the driver
+  (`hpsa`, `mpt3sas`), or from the controller's tool when every array it
+  lists has the same level. Otherwise the level is shown as unknown.
+- The drives behind the controller are read through `smartctl`
+  (`-d megaraid,N`, `-d cciss,N` and the like, as `smartctl --scan-open`
+  names them) and judged like any disk. They are listed under the host's
+  details as drives behind a hardware RAID controller. The array itself is
+  shown with its health unknown, never as healthy.
+- The state of the arrays comes from the kernel (`mpt3sas`) or from the
+  controller's own tool, which you install. A degraded or failed array
+  degrades the host; one that is being rebuilt is a warning.
+- Without the tool the agent cannot tell a drive that left its array, and
+  you get the warning that the controller cannot be watched for as long as
+  that lasts.
+
+| Controller | Its tool |
+| --- | --- |
+| MegaRAID, PERC | `storcli` or `perccli` |
+| Smart Array | `ssacli` |
+| Adaptec | `arcconf` |
+
+Install the applicable tool before enrollment and use it to check that it
+can list the arrays and their states. For example, the PERC command is
+`sudo perccli /call/vall show J`. Some releases name the executable
+`perccli64`. Use its installed path if it is outside your shell's
+`PATH`. This check also applies when Linux software RAID uses virtual
+disks from the controller.
+
+Enrollment and `ghostrack-install-hypervisor-deps --check` tell what the
+agent reads of a controller. The state of the controller's battery and of
+its write cache is not read.
+
+<span id="raise-a-hosts-capacity"></span>
+
+## Change a host's capacity
+
+<Steps>
+
+1. To stop the agent, run:
+
+   ```sh
+   sudo systemctl stop ghostrack-hypervisor
+   ```
+
+2. To change the settings, run:
+
+   ```sh
+   sudoedit /etc/ghostrack/hypervisor.toml
+   ```
+
+3. To change the capacity, run:
+
+   ```sh
+   sudo ghostrack-hypervisor update-capacity --reason "Sell all 64 threads"
+   ```
+
+4. To start the agent again, run:
+
+   ```sh
+   sudo systemctl start ghostrack-hypervisor
+   ```
+
+</Steps>
+
+:::caution
+To avoid an outage, run the steps without a pause between them. The guests
+keep running while the agent is stopped, but the host sends no heartbeats.
+An outage opens after more than 120 seconds of silence by default, measured
+from the last heartbeat.
+:::
+
+The command exits with status 0 when the host keeps the new capacity, with 1
+when nothing changed, and with 3 when it is to be run again.
+
+A host's capacity changes without a new enrollment, keeping its identity,
+its rentals and their history. These settings of `hypervisor.toml` can
+change:
+
+- `cpu_core_limit_per_numa_node`, up to the logical CPUs of the smallest of
+  the allowed NUMA nodes (`0` takes them all), or down to what the rentals
+  on each node hold.
+- `allowed_numa_nodes`, with another NUMA node that has at least as many
+  logical CPUs as the accepted CPU limit, or without a node that has no
+  rentals. With a limit of `0`, a node with fewer would take the limit below
+  the accepted one. The command names the node, which has to stay out.
+- `memory_bytes_per_cpu_core`, the RAM per hardware thread: up at any time, and
+  down while the host has no rentals. Every size, and every existing rental,
+  gets the larger RAM. When your prices would fall below the minimum for the
+  larger RAM, GhostRack names the price to set first on the **Pricing** tab.
+- A capacity profile's root storage per hardware thread, the primary's
+  included, up or down while nothing is rented on its pool.
+
+The machine needs to have what the host sells. GhostRack names what holds a
+change back. Another mode or location needs a new enrollment
+([below](#retiring-or-re-enrolling-an-empty-host)).
+
+### What `update-capacity` checks
+
+`update-capacity` does not run while the agent does, since the agent
+rewrites the state the command updates. It shows the capacity GhostRack
+accepted and the one the configuration gives, and does not accept a
+configuration that changes nothing or changes the mode or location. It then checks
+the machine as enrollment does:
+
+- every allowed node needs as many logical CPUs as the new limit, and in its
+  `MemTotal` the guests' RAM, 0.5 % of it and the margin of 512 MiB;
+- the root pool needs room for every guest disk of the new capacity with the
+  metadata of the most VMs it allows, beside the router's volume and the
+  backup scratch, the disks of existing guests counting as room;
+- the RAM all nodes have beyond the guests' needs room for the host's share
+  (a 32nd of its RAM, at most 4 GiB) and 512 MiB, on a cloud host for its
+  address check's 256 MiB and the router VM's RAM too.
+
+It boots no VM: enrollment's smoke tests proved the machine already. The
+reason, 1 to 500 bytes on one line, is kept with the change.
+
+### GhostRack's answer
+
+The command then sends the new capacity to GhostRack, signed. GhostRack
+checks it the same way against the latest inventory the agent sent, records
+it as the next revision of the host's capacity with its time and reason, and
+the command keeps it as the host's own.
+
+- When GhostRack does not accept the capacity, it gives its reason and changes
+  nothing. With explicit limits, the agent then does not start with the
+  new configuration until the command succeeds or you restore the accepted
+  values.
+- When the reason is a lack of CPUs, RAM or disk, the message names the
+  inventory GhostRack judged by and its age. If the machine changed since,
+  GhostRack does not know it yet. Starting the agent sends a fresh inventory at
+  once; you then stop it again and run the command again.
+- A host GhostRack no longer knows (retired, or enrolled again under a new
+  identity) has nothing to raise.
+
+If the command ends without GhostRack's answer, from a lost connection, an
+answer it cannot verify or a failure on GhostRack's side, GhostRack may have
+accepted the new capacity.
+
+Running the same command again before you start the agent settles it: a
+second run of a capacity GhostRack accepted answers the same revision, and the
+command keeps it. An agent started in between keeps the old capacity (with
+explicit limits it does not start), and GhostRack does not accept its
+inventories until the command has run.
+
+Before upgrading an older agent on a host with multiple root pools, finish
+any outstanding capacity retry with that agent and the same configuration.
+A release that requires a CPU thread limit on every root profile can refuse
+an uncapped retry locally before contacting GhostRack.
+
+### After the change
+
+When the agent starts, it sends its inventory at once, and the catalog offers
+the larger sizes from its next refresh, under new offering IDs.
+
+- Prices are kept per vCPU, so every size the host offered keeps its price
+  for existing and new rentals. The compute total on **Pricing** and
+  **Overview** grows with the vCPUs up to the profile's configured CPU limit.
+  The command changes no price. You set prices on
+  the **Pricing** tab or with `ghost provider set-pricing` as before.
+- Existing rentals keep their reservations, NUMA node, prices and SLA. After
+  a raise of the RAM per hardware thread, each one gets its larger RAM at its next
+  start or restart from the website or `ghost`; until then its renter is asked
+  to restart it.
+- The host's **Overview** tab names the revision in force and when it was
+  accepted, and lists every revision with its reason under **Capacity
+  details**, as `ghost provider host get` (`capacity_revisions`) does.
+
+## Retiring a host with notice
+
+```sh
+ghost provider host retire <HOST_UUID> --notice-days 7 --yes
+```
+
+To permanently retire a host that still has rentals, you give customers at
+least seven full days of notice. The agent needs to stay online through
+cleanup.
+
+:::caution
+The notice pauses new rentals at once and cannot be shortened or cancelled.
+:::
+
+- GhostRack calculates and returns the exact deadline using its own clock.
+- Every affected customer sees the deadline on their instance.
+- At the deadline, instance usage, gateway base charges, and the refundable
+  balance hold stop, and the platform queues the VMs' deletion.
+- Storage capacity, public addresses, and gateways remain reserved until
+  their deletion is confirmed.
+- Local-backup records and billing close at the deadline, and those backups
+  leave the platform-managed lifecycle, although their physical files may
+  remain; hosted backups remain available.
+- Failed cleanup is reported as `action_required`, which needs operator
+  attention, instead of being retried forever.
+
+### Retiring one rental
+
+To retire one rental without draining the host, you keep the host online and
+give the same minimum notice:
+
+```sh
+ghost provider retire-instance <INSTANCE_UUID> \
+  --notice-days 7 \
+  --reason 'retiring this workload class' \
+  --yes
+```
+
+### A host that is lost for good
+
+A host whose system drive failed is not lost when its state is on its root
+pool's drive and that drive is intact: it comes back with
+[Recovering from a lost system drive](/providers/hypervisor/#recovering-from-a-lost-system-drive).
+
+```sh
+ghost provider host emergency <HOST_UUID> \
+  --reason 'unrecoverable hardware loss' \
+  --yes
+```
+
+If the physical host is permanently lost and cannot serve the notice, you can
+declare an emergency instead. The declaration stops affected billing at once,
+revokes the host's enrollment, records every affected VM as abandoned in
+provider reliability history, and notifies the renters. GhostRack completes
+external gateway deletion asynchronously.
+
+:::danger
+An emergency declaration is irreversible, and planned retirement is the
+better path whenever the host can still serve the notice.
+:::
+
+#### Recovering local backups
+
+The host's local backups wait 14 days after the declaration. When its backup
+drives survived, you can upload them in that time as their renters' hosted
+backups. The host's **Settings** tab shows until when, the command, and each
+backup's state.
+
+1. Attach the backup drives to a fresh system: not the lost host's own
+   installation, and not enrolled.
+2. Make the backups readable. A file pool's filesystem is mounted anywhere.
+   A thin-LVM pool's volume group needs its logical volumes active:
+
+   ```sh
+   sudo vgchange -ay VG
+   ```
+
+   A logical volume set to skip activation needs `sudo lvchange -ay -K VG/LV`.
+3. [Install `ghost`](/reference/cli/#installing-ghost) and sign in with your
+   provider account.
+4. Check what is found first, then upload, as root:
+
+   ```sh
+   sudo ghost provider host recover-backups <HOST_UUID> /dev/VG /srv/backups --dry-run
+   sudo ghost provider host recover-backups <HOST_UUID> /dev/VG /srv/backups
+   ```
+
+   Name each file pool's directory and each volume group's `/dev/VG`. The
+   command reads each backup the list still waits for, checks its size and
+   header, and hashes it. A backup it does not find, or whose data differs
+   from what its host recorded, is reported and skipped. It never writes to
+   the drives.
+5. Each backup then uploads, one at a time. A run that stops resumes where
+   it stopped when you run the command again.
+
+A backup is uploaded as the host stored it, still encrypted to its renter's
+key: you cannot read it, and GhostRack checks it against what the host
+recorded. After the 14 days, the backups not uploaded are deleted.
+
+## Retiring or re-enrolling an empty host
+
+An empty host needs no notice period.
+
+A host's mode and location need a new enrollment; its capacity changes in
+place (see [Change a host's capacity](#change-a-hosts-capacity)).
+
+<Steps>
+
+1. The host needs to have no live rentals, unreleased instance resources,
+   gateways, local backups that renters still keep, or active jobs.
+
+2. To stop the service and run the local reset, run:
+
+   ```sh
+   sudo systemctl stop ghostrack-hypervisor
+   sudo ghostrack-hypervisor reset-enrollment --yes
+   ```
+
+3. To enroll again, you create a fresh single-use enrollment token, replace
+   the consumed token file, adjust the configuration, and run `enroll`, as
+   under [Enrolling once](/providers/hypervisor/#enrolling-once).
+
+</Steps>
+
+:::caution
+GhostRack creates a new host identity and a new host-creation charge for the
+enrollment that follows. The retired identity remains only as a historical
+record.
+:::
+
+The retired record remains visible, and its label can be reused. The
+historical host and tenant records are not erased.
+
+### What the reset does
+
+- The command first asks GhostRack to retire the identity. GhostRack does not
+  accept the retirement while any of the resources of step 1 remains.
+- It independently stops if a managed libvirt domain still exists.
+- It then archives the state file, durable job journal, telemetry spool, and
+  SQLite sidecars with a `.retired-<HOST_UUID>` suffix.
+- Local backup artifacts are untouched. After retirement they are outside the
+  platform-managed lifecycle, and you can keep or remove them according to
+  your policy. Their platform records and storage billing close
+  at retirement, while hosted backups remain available.
+
+You can also retire an empty host remotely. The local reset is still needed
+before enrollment can be repeated:
+
+```sh
+ghost provider host delete <HOST_UUID> --yes
+```
+
+A cloud host keeps its public addresses across this: hand the retired
+identity's pool to the new one, as under
+[Handing a pool to a new host identity](/providers/cloud-mode/#handing-a-pool-to-a-new-host-identity).
+
+## Checking a new host
+
+A paused host takes no new rental, a test VM of your own included. The checks
+that need no rental come first, while the host is still paused. Then you
+[resume new rentals](#controlling-rental-admission) and make the checks with a
+small test VM. If one of them fails, `ghost provider host pause <HOST_UUID>`
+pauses new rentals again until it passes.
+
+### Home host
+
+After the host is online and you have resumed new rentals, you can check it
+with a small test VM. Create one through GhostRack, then:
+
+1. confirm that it obtains public connectivity without any router changes;
+2. test inbound SSH and outbound Internet access from the guest;
+3. reboot the host and confirm that the hypervisor service and the test VM
+   recover.
+
+If the home connection changes address, the agent reconnects automatically.
+Deleting the hypervisor state file, or re-enrolling the same machine as a new
+host, is not a fix for a temporary connectivity problem and is best avoided.
+
+### Cloud host
+
+While the host is still paused, you can confirm that:
+
+1. `sudo virsh list` shows the `ghostrack-router` domain running;
+2. `ghost provider ip-pools` shows your addresses `verified`, and
+   `ghost provider hosts` shows the host's public path verified;
+3. the host management address and route are byte-for-byte unchanged.
+
+After you have resumed new rentals, you can check the host with a small test
+VM. Create one, then:
+
+1. confirm that it receives an address from the intended pool;
+2. test inbound SSH and outbound Internet access;
+3. reboot the guest and the host and confirm that the address remains
+   reachable;
+4. check that guest traffic follows the expected upstream billing policy.
+
+If the upstream provider changes its routing requirements,
+`ghost provider host pause <HOST_UUID>` pauses new rentals until you have
+updated and tested the address-pool configuration. Verified addresses stay
+verified. To have an address checked again, add it again with its new
+gateway, prefix, or MAC, or remove it and add it again.
+
+## Reviews of your service
+
+Customers review providers after paid usage. How reviews are given and
+weighted is under [Reviews](/using/rent/#reviews).

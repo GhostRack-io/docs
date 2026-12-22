@@ -1,0 +1,421 @@
+---
+title: ghost CLI reference
+description: Install ghost, its global options, output and JSON, jobs, automation and error codes, and every renter and provider command.
+---
+
+`ghost` is the GhostRack command-line client. It prints results for reading, in
+tables and with colors on a terminal, and as JSON with `--json`, so
+the same commands serve interactive use and automation.
+
+## Installing `ghost`
+
+```sh
+curl -fsSL https://api.ghostrack.io/install/ghost.sh | sh
+ghost --version
+```
+
+One command installs `ghost` without root, as `~/.local/bin/ghost`.
+`ghost --version` prints the installed release. The same command updates it.
+
+- The released `ghost` is one statically linked x86-64 Linux binary: it needs
+  no system libraries, so it runs on any x86-64 Linux distribution, old or new.
+- It is published on a signed release channel. The script accepts a release
+  only when the manifest's Ed25519 signature matches the release public key
+  embedded in the script and the archive's SHA-256 matches the signed
+  manifest.
+- The script needs `curl`, `jq`, and `openssl`. It checks the signature with
+  OpenSSL 3, or with `python3` on systems whose OpenSSL is older, such as
+  Ubuntu 20.04, Debian 11, and RHEL 8; with neither, it stops and says so.
+- It tells you if `~/.local/bin` is not on your `PATH`.
+- Run as root, it installs for every user under `/usr/local`.
+  `GHOSTRACK_INSTALL_PREFIX` sets another prefix.
+- `GHOSTRACK_INSTALL_VERSION` installs one release by name instead of the
+  current one, for example to go back to an earlier release:
+  `curl -fsSL https://api.ghostrack.io/install/ghost.sh | GHOSTRACK_INSTALL_VERSION=20261010T120000Z-0123456789ab sh`.
+  The script checks that release's own signed manifest the same way and
+  refuses it unless it names exactly that release.
+- The script runs on x86-64 Linux only and stops on any other system.
+
+### On macOS and Windows
+
+Each release of `ghost` is also published on
+[GitHub Releases](https://github.com/GhostRack-io/ghost-cli/releases/latest),
+for Linux x86-64, Windows x86-64, and macOS on Apple silicon (`macos_arm64`)
+and Intel (`macos_x64`). The archive holds `bin/ghost` (`bin/ghost.exe` on
+Windows) and a `lib` folder. You can extract the whole archive into one
+folder and add its `bin` folder to your `PATH`, keeping `lib` beside `bin`.
+A newer release is installed the same way.
+
+The [desktop app](https://github.com/GhostRack-io/desktop-app/releases/latest),
+for Windows, macOS and Linux, includes its own `ghost` and needs no separate
+install.
+
+### Keeping it up to date
+
+`ghost` names its release with every request. GhostRack serves every release
+for at least 90 days after it was built (a release's name starts with its
+build time, such as `20261010T120000Z-…`), so updating with the install
+command above, or from GitHub Releases, at least that often keeps `ghost`
+supported. A release GhostRack no longer serves gets
+`client_release_unsupported` for every command that needs your account, with
+the release to install and the command that installs it.
+
+`ghost --help`, or `--help` after any command, shows the options the
+installed version supports.
+
+## Global options
+
+| Option | Environment variable | Meaning |
+| --- | --- | --- |
+| `--api-url` | `GHOST_API_URL` | The API; the client defaults to `https://api.ghostrack.io` |
+| `--seed-file` | `GHOST_SEED_FILE` | The [seed file](/accounts/#where-the-seed-file-is-kept) that holds the account key, such as the `account.seed` the website's **Create an account** page downloads |
+| `--recovery-seed-file` | `GHOST_RECOVERY_SEED_FILE` | An older account key, for [restoring its backups](/using/backups/#restoring-after-an-account-key-migration) |
+| `--json` | | JSON output |
+| `--compact` | | JSON on one line |
+
+Plain HTTP is accepted only when the API URL contains a literal IP address.
+Hostname APIs need HTTPS, and API redirects are not followed.
+
+## Output for reading
+
+Without `--json` or `--compact`, results are printed for reading:
+
+- Fields are aligned, and lists are one line per item, as tables where they
+  fit the terminal and as short blocks otherwise.
+- Values are shown in their units under labels without the unit the API sends
+  them in, such as `available $500.00` for `available_microusd`, memory use in
+  memory-hours, CPU use and uptime as percentages, and network rates in bit/s.
+- Timestamps are in UTC without fractions.
+- Colors appear only on a terminal, and not when `NO_COLOR` is set.
+- A command that needs `--yes` shows what it would do without it, and ends with the command to repeat. It changes nothing.
+
+:::caution
+This form and the error text can change, so scripts are better served by the
+command's exit status and the JSON response.
+:::
+
+## JSON output
+
+```sh
+ghost --json instance list
+ghost --compact instance list
+```
+
+### The error shape
+
+With either option, a command that fails also prints `{"error": {...}}` on
+stdout, whose fields are always there, null where they do not apply:
+
+| Field | Meaning |
+| --- | --- |
+| `code` | GhostRack's code, also for a refusal `ghost` makes itself before it sends anything, where GhostRack would refuse the same (with `status` null); `recovery_key_mismatch` for an account key that does not match the key a hosted backup was encrypted for, which only `ghost` can tell; `no_response` when no answer came; or null for a failure of `ghost` itself, such as a file it cannot read |
+| `message` | What happened, and what to do when there is something to do |
+| `status` | The HTTP status |
+| `job_id` | The job a conflict names, or the job GhostRack accepted when the command failed after that, such as a restore whose key offer came too late |
+| `request_id` | The request's ID from the error's body or its `x-request-id` header, for support |
+| `transient` | Whether repeating the request with its idempotency key may succeed |
+
+The error text still goes to stderr, ending with `(request ID)` where the
+answer named one, and the exit status is 1. A job followed with `--wait` that
+fails prints its final state instead.
+
+## Jobs
+
+```sh
+ghost job list
+ghost job list --instance <INSTANCE_UUID> --state active
+ghost job list --kind create_backup --state failed
+ghost job get <JOB_UUID>
+ghost job watch <JOB_UUID>
+```
+
+Commands that change state create an asynchronous job. `--wait` follows
+its step events on stderr and gives the final result on stdout. Without it,
+the job can be inspected later.
+
+- `--wait` prints the job's ID first, so Ctrl-C stops only the waiting and
+  `ghost job watch` picks it up again.
+- Each event line names its step, and a running step's line is printed again
+  as its progress grows.
+
+### `ghost job list`
+
+It lists your jobs newest first, including those a provider's retirement or an
+empty balance started on your instances and backups.
+
+| Option | Takes |
+| --- | --- |
+| `--instance` | One instance's jobs and its backups' jobs |
+| `--state` | `pending`, `running`, `succeeded`, `failed`, `cancelled`, or `active` for pending and running jobs |
+| `--kind` | A job kind such as `create_instance`, `create_backup`, or `rotate_gateway_keys` |
+| `--limit` | 1 to 200; a page holds 50 jobs by default |
+| `--cursor` | The previous page's `next_cursor` |
+
+For reading, the list shows each job's ID, kind, state, progress, and creation
+time, and the error code of a job that failed.
+
+### `ghost job get`
+
+- It shows a job's steps, its newest 1,000 events with the step each belongs
+  to, and its progress, and the current step's own.
+- A job's progress is the mean of its steps', but a step that moves a whole
+  disk, a backup's upload or a restore's writing, makes nine tenths of it.
+- The upload counts the data it has read and, far lighter, the zeros, so it
+  moves steadily to its end.
+- A hosted restore's wait for your authorization counts as part of its
+  transfer, so its progress does not drop when you authorize it.
+- Steps are named by their key; their IDs, which no command takes, are only in
+  `--json`.
+- The job's `result` holds, by step, only the fields meant for you, such as a
+  new backup's size and SHA-256, or whether a restored instance is running and
+  needs to grow its filesystem to use a larger disk; the host's own paths and
+  names are left out.
+- `ghost job get` and `ghost job watch` with an ID that names no job of yours
+  say so, and that `ghost job list` lists your jobs.
+
+## Retries and idempotency
+
+For safely retried automation, the same `--idempotency-key` on each retry of
+one requested change repeats it once, while its first answer is kept (see
+below). `ghost` makes a new key for every command unless `--idempotency-key`
+is given.
+
+- When a request gets no answer, times out, is rate limited, or fails on the
+  server side, `ghost` prints the `--idempotency-key` that repeats exactly that
+  change.
+- For an instance you named by its name, it also prints the instance's ID to
+  repeat the change with, since by then the name may stand for another
+  instance.
+- A rejection prints none, since the same request would be rejected again.
+- A conflict with a job still running on the resource ends with the
+  `ghost job watch <JOB_UUID>` command that follows it. A retry works once that
+  job has finished.
+- A read that gets no answer at all, because the connection failed, timed out
+  or closed, is sent twice more, after 1 and 2 seconds, with a notice on
+  stderr. `ghost` does not repeat a change by itself.
+
+An idempotency key belongs to one kind of change on one resource: a creation
+to your account, and other changes to their instance, backup, or ticket. The
+first answer is kept a day for names, tags, redundant tags, port forwards,
+backup schedules and reviews, and 30 days for every other request. While it
+is kept, the same key with the same request returns it again, even for an
+instance deleted since; after that, the request makes the change again. With
+a different request, GhostRack answers `idempotency_key_reused`.
+
+## Error codes
+
+A request GhostRack does not accept gets a stable `code` and a `message` that
+says what happened and, where something can be done, what to do. A conflict with a job still running on the resource also names
+it as `job_id`. Common codes:
+
+| Code | Meaning |
+| --- | --- |
+| `rate_limited` | Too many requests from your address; you can try again after the seconds in `Retry-After`. |
+| `instance_provisioning` | The instance is still being created, reinstalled or redeployed; you can try again once the job in `job_id` has ended. |
+| `operation_in_progress`, `backup_in_progress` | Another job is running on the instance; you can try again once the job in `job_id` has ended. Without a `job_id`, the instance changed state during the request, and you can retry it. |
+| `instance_stopped` | A stopped instance cannot be rebooted or reset; you can start it instead. |
+| `instance_failed` | The instance's creation or last reinstall failed; you can reinstall or delete it, as the message says. |
+| `instance_deleting`, `instance_deleted` | The instance is being or has been deleted. |
+| `not_home_instance` | Gateway commands apply only to home instances. |
+| `instance_is_a_container`, `instance_is_a_vm` | A container instance is redeployed, not reinstalled, and a VM the other way round. |
+| `redeploy_unavailable` | The instance's host cannot redeploy container instances yet; you can try again later. |
+| `access_reset_unavailable` | The instance's host cannot reset SSH access yet; you can try again later. |
+| `rescue_unavailable` | The instance's host cannot boot a rescue yet, or no rescue system is published yet; you can try again later. |
+| `instance_in_rescue` | The instance is in rescue: end the rescue first, or it is in one already. |
+| `instance_not_in_rescue` | The instance is in no rescue to end. |
+| `instance_delete_scheduled` | The instance's deletion waits; turning it on or `ghost instance keep` cancels it first. |
+| `confirmation_required` | The command needs `--yes`; the message shows what it would do and the command to repeat. |
+| `forced_backup_required` | A reinstall or restore of an older instance keeps a backup first; the message names its cost, and `--yes` accepts it. |
+| `forced_backup_unavailable` | That backup cannot be taken: the instance keeps as many backups as it may. |
+| `backup_locked` | The backup was taken before a reinstall or restore and cannot be deleted until the time the message names. |
+| `stock_image_unsuitable` | The stock image needs more memory, more guest root disk after snapshot reserve, or CPUs its host lacks. The message says which. |
+| `host_lacks_room_to_redeploy` | The instance's host has no room now for the snapshot a redeploy takes; you can try again later. |
+| `idempotency_key_reused` | The key was already used for a different request. |
+| `invalid_offering_token` | The offering ID is not `of2_` and 22 base64url characters; the message says whether the prefix, a character, the length, or the last character is wrong. You can copy one from `ghost catalog offerings`. |
+| `offering_unavailable` | The offering's terms changed, or none of its hosts takes new instances; you can list the offerings again. |
+| `capacity_unavailable` | No host of the offering has room now, or a local backup's host is full or takes no new instances. The message says what the hosts lack: a free public IPv4 address (and until when a resting one rests), cores, memory, or root storage, or that a host keeps its last address for the largest size that fits it. For a home instance it names what the gateways lack: a free public address at the location, with when one is free again, or a gateway that can be set up or has room. |
+| `offering_not_on_host` | The resize names a size of another host. `ghost instance upgrades` lists the instance's options. |
+| `not_an_upgrade` | The offering is unchanged, shrinks the disk or does not match the requested resize direction. Use `--downgrade` to select a same-disk downgrade. |
+| `insufficient_balance` | Your available balance does not cover the request; the message names what it needs and what is available. |
+| `backup_host_mismatch` | The offering cannot place an instance on the host that stores the local backup; you can find one with `--for-backup`. |
+| `backup_started` | The host has begun the backup, so you can no longer cancel it. You can wait for `job_id` and delete the backup then, or ask support, since only the operator can cancel it. |
+| `backup_not_available` | Only an available backup can be restored or give a new instance, and only an available or lost one deleted; the message says what the backup is doing. |
+| `backup_pool_unavailable` | The local backup's host is missing the backup pool that holds it, or checks it since it came back; try again later. |
+| `local_backups_unavailable`, `backup_too_large_for_host`, `backup_storage_busy` | The instance's host keeps no local backups, or has no room for this one now; the message says what would fit, as under [When a local backup does not fit](/using/backups/#when-a-local-backup-does-not-fit). |
+| `account_not_activated` | No account is registered for this account key yet. The request works once you have [activated the account](/start/funding/#activating-the-account). |
+| `auth_key_retired` | An account key migration retired the account key that signed the request; you can select the new account key. |
+| `ticket_closed` | A closed ticket takes no reply; you can reopen it with `ghost support state <TICKET_UUID> open` and then reply. |
+| `review_revision_conflict` | To change a review, give its current revision as `--expected-revision`. |
+| `host_not_ready` | A new host opens for rentals once every one of its opening checks passes; the message names those that do not. See [Controlling rental admission](/providers/operations/#controlling-rental-admission). |
+
+## Renter commands
+
+Each command is explained on the page it links to.
+
+### Account
+
+| Command | What it does |
+| --- | --- |
+| `ghost key generate`, `ghost key inspect` | [Create the account key](/accounts/#creating-your-account-key) and show its public identities |
+| `ghost key import` | [Use an account key made on the website or another machine](/accounts/#where-the-seed-file-is-kept) |
+| `ghost account activation-terms`, `activate`, `show`, `balance` | [Activate the account](/start/funding/#activating-the-account) and show it; `balance` adds the [monthly spending](/start/pricing/#monthly-spending) |
+| `ghost account signup --github`, `github-status` | [Sign up with GitHub](/accounts/#signing-up-with-github), and read its claim |
+| `ghost account link-github`, `unlink-github` | [Link a GitHub account](/accounts/#linking-github-to-an-account) to the account, or unlink it |
+| `ghost account protection set`, `default` | [The protected balance](/start/pricing/#the-protected-balance) new actions leave for your running instances |
+| `ghost account auth-keys` | [List the authentication keys](/accounts/#how-cli-authentication-works) |
+| `ghost account ssh-keys add`, `list`, `remove` | [Saved SSH keys](/accounts/#ssh-keys) |
+| `ghost account login` | [A website login link](/accounts/#logging-in-to-the-website) |
+| `ghost account sessions`, `revoke-session`, `revoke-sessions` | [End website sessions](/accounts/#logging-out-and-ending-sessions) |
+| `ghost account set-password`, `remove-password` | [The website password](/accounts/#website-password) |
+| `ghost account totp enable`, `disable` | [Two-factor codes](/accounts/#two-factor-codes) |
+| `ghost account migrate-seed` | [Migrate to a new account key](/accounts/#migrating-to-a-new-account-key) |
+| `ghost account pending list`, `pending cancel` | [Cancel a change that waits](/accounts/#cancelling-a-change) |
+| `ghost account close` | [Close the account](/accounts/#closing-the-account) |
+| `ghost account notifications` | [Notifications](/using/manage/#notifications) |
+| `ghost account history` | [Your charges and receipts](/start/pricing/#ghost-account-history) |
+| `ghost account deposits` | [Your deposits](/start/funding/#seeing-your-deposits) |
+| `ghost deposit lookup` | [What became of a deposit](/start/funding/#looking-up-a-deposit), by its transaction ID; needs no account |
+| `ghost account sla-credits` | [SLA credits](/start/pricing/#sla-credits) |
+| `ghost account review` | [Review a provider](/using/rent/#reviews) |
+| `ghost account approve` | Approve a request from the website: [a hosted backup's restore](/using/backups/#approving-a-hosted-backups-restore), or [a reinstall, rescue or access reset](/using/manage/#approving-a-reinstall-rescue-or-access-reset) |
+
+### Catalog
+
+| Command | What it does |
+| --- | --- |
+| `ghost catalog offerings` (`ghost catalog`), `offering` | [Find an offering](/using/rent/#finding-an-offering) |
+| `ghost catalog locations` | [Locations](/using/rent/#locations) |
+| `ghost catalog images` | [Images](/using/rent/#image-hostname-and-first-boot) |
+| `ghost catalog container-images` | [Stock images](/using/rent/#renting-a-container-instance) |
+| `ghost catalog provider`, `network-test` | [Compare providers](/using/rent/#comparing-providers) |
+| `ghost catalog reviews` | [A provider's reviews](/using/rent/#reviews) |
+
+### Instances
+
+| Command | What it does |
+| --- | --- |
+| `ghost instance create` | [Rent an instance](/using/rent/#renting-an-instance), or [a container instance](/using/rent/#renting-a-container-instance) |
+| `ghost instance list`, `get`, `rename` | [List, filter, sort and inspect instances](/using/manage/#listing-and-inspecting-instances) |
+| `ghost instance tag`, `tags` | [Tag instances, and list your tags](/using/manage/#tags); [redundant tags](/using/manage/#redundant-tags) |
+| `ghost instance power` | [Power](/using/manage/#power) |
+| `ghost instance console-log` | [Console](/using/manage/#console) |
+| `ghost instance console` | [The live console](/using/manage/#the-live-console) over SSH |
+| `ghost instance logs` | [A container's logs](/using/rent/#reading-a-containers-logs) |
+| `ghost instance reinstall` | [Reinstall](/using/manage/#reinstalling); `--yes` also accepts the [backup kept first](/using/backups/#backups-before-a-reinstall-or-restore) |
+| `ghost instance snapshot` | [Snapshots](/using/snapshots/): `create`, `list`, `reset` and `delete`; `--snapshot-space PERCENT` or `--snapshot-space-size SIZE` on `create`, `reinstall` and `move` |
+| `ghost instance redeploy` | [Redeploy a container](/using/manage/#redeploying-a-container) |
+| `ghost instance reset-access` | [Reset SSH access](/using/manage/#if-you-cant-reach-your-instance-over-ssh) |
+| `ghost instance rescue` | [Rescue boot](/using/manage/#rescue-boot) |
+| `ghost instance upgrades`, `upgrade` | [Resize an instance](/using/manage/#upgrading). Use `upgrade --downgrade` for a smaller shape with the same disk. |
+| `ghost instance mesh-hosts`, `create --clone` | [Clone to another host](/using/manage/#cloning-to-another-host) |
+| `ghost instance move` | [Move to another host of the LAN mesh](/using/manage/#moving-to-another-host-of-the-lan-mesh) |
+| `ghost instance delete` | [Delete](/using/manage/#deleting) |
+| `ghost instance keep` | [Keep an instance whose deletion waits](/using/manage/#a-delay-for-older-instances) |
+| `ghost instance usage` | [Usage history](/using/manage/#usage-history), with the instance's [monthly spending](/start/pricing/#monthly-spending) |
+| `ghost instance ports` | [Shared IP and ports](/using/networking/#shared-ip-and-ports): `proxy only` (`proxied` in `--json`) marks a forward whose port an app uses, which takes TCP only through the proxy, and `closed` one whose port is closed |
+| `ghost instance firewall`, `create --firewall` | [Firewall](/using/networking/#firewall) of a Shared IP instance |
+| `ghost instance proxy`, `proxy add`, `set`, `remove` | [App domains and CDN origins](/using/networking/#app-domains-and-cdn-origins): list, add, change and remove an instance's HTTP proxy routes |
+| `ghost instance gateway` | [Change the gateway of a home instance](/using/networking/#changing-the-gateway-of-a-home-instance) |
+| `ghost instance gateway-location` | [Gateway location](/using/networking/#gateway-location), the same as `gateway --location` |
+| `ghost instance gateway-traffic` | [Gateway traffic](/using/networking/#gateway-traffic-of-a-home-instance) |
+| `ghost instance rotate-gateway-keys` | [Rotate the gateway keys](/using/networking/#rotating-a-home-instances-gateway-keys) |
+
+### Backups
+
+| Command | What it does |
+| --- | --- |
+| `ghost backup create` | [Make a backup](/using/backups/#making-a-backup) |
+| `ghost backup list`, `get` | [List, filter, sort and inspect backups](/using/backups/#listing-and-inspecting-backups) |
+| `ghost backup cancel` | [Cancel a backup](/using/backups/#cancelling-a-backup) |
+| `ghost backup restore` | [Restore over the instance](/using/backups/#restoring-over-the-instance); `--yes` also accepts the [backup kept first](/using/backups/#backups-before-a-reinstall-or-restore) |
+| `ghost backup mesh-hosts` | [Restore a local backup on another host](/using/backups/#a-local-backup-on-another-host) |
+| `ghost backup delete` | [Delete a backup](/using/backups/#deleting-a-backup) |
+| `ghost backup keep` | [Keep a backup recovered from a lost host](/using/backups/#backups-from-a-lost-host) |
+| `ghost backup download`, `decrypt` | [Download a hosted backup and decrypt it](/using/backups/#downloading-a-hosted-backup) |
+| `ghost backup schedule show`, `set`, `clear` | [Schedule backups and what they keep](/using/backups/#scheduled-backups) |
+
+### VPN connections
+
+| Command | What it does |
+| --- | --- |
+| `ghost vpn catalog` | [Tiers and locations](/using/vpn/#tiers-and-locations), with their prices |
+| `ghost vpn create` | [Create a VPN connection](/using/vpn/#creating-one), with a config from a key ghost makes (`--out`, `--qr`) or your own public key |
+| `ghost vpn list`, `get` | List and inspect VPN connections |
+| `ghost vpn config` | [The config](/using/vpn/#the-config) from your own private key |
+| `ghost vpn new-config` | [A new config](/using/vpn/#a-new-config) with a new key pair |
+| `ghost vpn incoming` | [Allow or block incoming traffic](/using/vpn/#incoming-traffic) |
+| `ghost vpn outgoing` | [Send outgoing traffic through the VPN or bypass it](/using/vpn/#outgoing-bypass) |
+| `ghost vpn max-connections` | [Max connections](/using/vpn/#max-connections) |
+| `ghost vpn delete` | [Delete a VPN connection](/using/vpn/#deleting) |
+
+### Working inside an instance
+
+`ghost x` runs a command on an instance through ghostd, its output and exit
+code passed through without any quoting, and `ghost mcp` gives an AI agent
+such as Claude Code tools to run commands and jobs and to read, write and
+edit files there:
+
+```sh
+ghost ghostd install web-1
+ghost x web-1 -- ls -la /srv
+claude mcp add ghost -- ghost mcp
+```
+
+`ghost d` is short for `ghost ghostd`. See
+[AI agents on instances](/using/ai-agents/).
+
+### Jobs and support
+
+| Command | What it does |
+| --- | --- |
+| `ghost job list`, `get`, `watch` | [Jobs](#jobs) |
+| `ghost support create`, `list`, `get`, `reply`, `state` | [Support](/using/support/) |
+
+## Provider commands
+
+Each command is explained on the provider page it links to.
+
+### Hosts
+
+| Command | What it does |
+| --- | --- |
+| `ghost account get-host-enrollment-token` | [Create an enrollment token](/providers/hypervisor/#enrolling-once) |
+| `ghost provider hosts`, `ghost provider host <HOST_UUID>` | [List your hosts and show one](/providers/operations/#ghost-provider-hosts) |
+| `ghost provider host resume`, `pause` | [Control rental admission](/providers/operations/#controlling-rental-admission) |
+| `ghost provider agent-update show`, `set`, `pause`, `resume`, `approve`, `retry`, `cancel` | [Remote updates](/providers/operations/#remote-updates) |
+| `ghost provider agent-update list`, `all`, `stop` | [Updating all hosts](/providers/operations/#updating-all-hosts) |
+| `ghost provider host upload-speed` | [Your host's upload speed](/providers/operations/#your-hosts-upload-speed) |
+| `ghost provider host private`, `public`, `ghost provider private-renters list`, `add`, `remove` | [Private hosts](/providers/operations/#private-hosts) |
+| `ghost provider name`, `request`, `withdraw` | [Your provider name](/providers/operations/#your-provider-name) |
+| `ghost provider host metrics`, `instance-usage` | [Watch a host](/providers/operations/#watching-a-host) |
+| `ghost provider incidents`, `ghost provider incident get`, `acknowledge`, `resolve` | [Review incidents](/providers/operations/#reviewing-incidents) |
+| `ghost provider uptime`, `ghost provider outages`, `ghost provider outage <OUTAGE_UUID>` | [Uptime and outages](/providers/operations/#uptime-and-outages) |
+| `ghost provider host retire`, `ghost provider retire-instance` | [Retire a host with notice](/providers/operations/#retiring-a-host-with-notice) |
+| `ghost provider host emergency` | [A host that is lost for good](/providers/operations/#a-host-that-is-lost-for-good) |
+| `ghost provider host recover-backups` | [Recover a lost host's local backups](/providers/operations/#recovering-local-backups) |
+| `ghost provider host delete` | [Retire an empty host](/providers/operations/#retiring-or-re-enrolling-an-empty-host) |
+
+### Prices
+
+| Command | What it does |
+| --- | --- |
+| `ghost provider pricing`, `set-pricing` | [Publish with `ghost`](/providers/pricing/#publishing-with-ghost) |
+
+### Public addresses of a cloud host
+
+| Command | What it does |
+| --- | --- |
+| `ghost provider ip-pool create`, `ghost provider ip add`, `ghost provider ip-pools` | [Register public addresses](/providers/cloud-mode/#registering-public-addresses) |
+| `ghost provider ip remove` | [Remove an address](/providers/cloud-mode/#removing-an-address) |
+| `ghost provider ip-pool delete` | [Delete a pool](/providers/cloud-mode/#deleting-a-pool) |
+| `ghost provider ip-pool hand-over` | [Hand a pool to a new host identity](/providers/cloud-mode/#handing-a-pool-to-a-new-host-identity) |
+| `ghost provider ip check`, `ghost provider host check-path` | [Address and host checks](/providers/cloud-mode/#address-and-host-checks) |
+
+### Payouts
+
+| Command | What it does |
+| --- | --- |
+| `ghost provider set-payout-address` | [The payout address](/providers/payouts/#the-payout-address) |
+| `ghost provider balance` | [The balance](/providers/payouts/#the-balance) |
+| `ghost provider payout`, `payouts` | [Request and follow payouts](/providers/payouts/) |
+| `ghost provider conversions` | [When earnings become MMX](/providers/payouts/#when-earnings-become-mmx) |

@@ -1,0 +1,938 @@
+---
+title: Connecting and networking
+description: Reach a GhostRack instance, choose its public address and gateway, and know its network limits.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Connecting with SSH
+
+```sh
+ssh root@ADDRESS
+ssh -p 1020 root@203.0.113.7   # an instance with a Shared IP
+```
+
+`ghost instance create --wait` ends with a line on stderr that says where the
+new [instance](/reference/glossary/#instance) is:
+`instance ID (HOSTNAME) is running at ADDRESS`. For an instance with a
+[Shared IP](/reference/glossary/#shared-ip) it ends with the SSH command, such
+as `ssh -p 1020 root@203.0.113.7`. The instance's **Overview** shows the
+address in **Shared IPv4** or **Dedicated IPv4**. The card shows the SSH
+command with the forwarded port for Shared IPv4. For Dedicated IPv4 it
+shows the direct command for VMs and stock containers when TCP port 22
+is available for direct connections.
+
+- The keys are installed for `root`, so `root` is the user to log in as. The
+  image's usual default user, such as `ubuntu` or `debian`, gets no keys and
+  is not set up.
+- SSH password login is off.
+- Other users can be added with a `--cloud-init-file`.
+
+## App domains and CDN origins
+
+In **Settings**, the HTTP proxy publishes an app on its managed hostname, for
+example `app.node.example.test`. With a Shared IP, select an existing incoming
+TCP forward; with a Dedicated IP, select the guest service port. That port
+then takes TCP only through the proxy, also from your other instances and
+over a mesh. UDP to it is unchanged.
+The **Dedicated IPv4** card's **Proxy map** marks these TCP ports
+**Proxy only**. On **Shared IPv4**, the mark appears in **Port mapping**.
+
+`ghost instance proxy` does the same from the command line: `ghost instance proxy INSTANCE` lists the routes, and `add`, `set` and `remove` change them.
+
+By default an app gets at most 50 connections at once through the proxy (100
+with HTTPS passthrough), and 10 from one visitor address to all of a gateway's
+apps together. An instance's HTTP connections through the proxy, over all its
+apps, are limited too: by default to 20% of its connection limit. Past it, a
+request is answered `503` at once, so the proxy does not wait on an app that
+is at its limit or does not answer. A connection
+closes after 10 seconds without traffic either way, a passthrough connection
+after 35 seconds. Each connection limit keeps room for a new connection: when
+one takes it, the oldest of its connections open for more than a minute is
+closed, so WebSocket clients should reconnect when that happens. WebSockets
+work through the proxy; one idle for 35 seconds closes. With a Dedicated
+IP, your own services on ports 80 and 443 have the same visitor limit and
+timeout while the gateway has app domains, unless an app uses that port: then
+it answers only the app's names. With no app domains, those ports reach your
+instance directly.
+Over plain HTTP, each connection closes after its response.
+
+On a managed hostname, cookies stay on that name: the `Domain` attribute of the
+cookies your app sets is removed. To share cookies across several names, use a
+custom domain; cookies set by the page's own JavaScript are not changed, and
+`__Host-` cookies keep a cookie on one name.
+
+Each instance allows 10 active proxies by default. Creations and edits share a
+limit of 100 changed entries per account in a rolling 24 hours, across all your
+instances and ingresses. An operator can configure that limit. Each changed
+entry counts separately; deletes, unchanged saves and failed requests are free.
+Automatic gateway moves do not use your allowance.
+
+Deleted names and proxy configuration history are kept for at least 90 days.
+Longer retention or a legal hold can postpone expiry. There is no numeric limit
+on deleted history. Saved entries keep their URLs when limits change. After
+history expires and operational routes drain, old names are freed for reuse by
+another account. Existing settings are captured when history starts; previously
+overwritten settings cannot be recovered.
+
+**HTTP** mode provides managed HTTPS and connects to the guest over HTTP.
+**Redirect HTTP to HTTPS** starts enabled. Clear it to allow both public HTTP
+and managed HTTPS on that app. This is useful when a CDN needs an HTTP origin:
+configure the CDN to send the app's managed hostname in its origin Host header.
+The HTTP **Origin Host (optional override)** changes the Host header sent to the
+guest. **Public hostname (optional)** adds an incoming plain-HTTP hostname;
+turn off **Redirect HTTP to HTTPS** to use it. Set a DNS-only CNAME from that
+routing hostname to the displayed managed target, directly or through other
+names (up to 10). Managed HTTPS remains available at the managed hostname; the
+routing hostname has no platform TLS certificate.
+
+For example, set the routing hostname to `origin.example.com` and its CNAME to
+`app.node.example.test`. Configure the CDN origin request with
+`Host: origin.example.com`. Set the independent Host override to `www.example.com`
+when the guest expects that name. A CNAME does not select a route for a different
+incoming Host.
+
+Redundant entries on different ingresses may use the same public hostname with
+several managed CNAME targets. A CNAME to the displayed target or to a target
+for another current entry owned by your account for that same public hostname,
+directly or through other names (up to 10), proves DNS control, including when
+latency DNS returns only one region. A target for another account or a
+different public hostname cannot prove it. A records, including flattened or
+ALIAS answers at an apex, prove it with the TXT record shown beside the CNAME
+example, or without it on a Dedicated IP on a gateway of your own (Dedicated gateway). Proxied records do not prove ownership. Remove DNS records you no
+longer use. Each ingress permits 1024 HTTP routing names, including
+pending and draining names. Deleted-name retention does not limit active HTTP
+routing names.
+
+**HTTPS** provides a certificate for your custom public hostname and terminates
+TLS on the proxy. Set **Public hostname** and the displayed DNS-only CNAME;
+no additional DNS record is needed. The proxy connects to the guest over HTTP,
+with an independent **Origin Host (optional override)** when your app needs it.
+The proxy obtains and renews its certificate automatically, using HTTP validation
+on port 80. Its certificates, private keys and ACME account stay on that proxy
+and survive restarts. A failed renewal keeps the current valid certificate while
+the proxy retries. Renewal failure or an approaching expiry raises a platform
+incident for the operators. Initial and replacement certificate orders have a
+separate configurable account limit, defaulting to 100 per rolling 24 hours,
+and a fixed account limit of 20 per rolling 3 hours. Initial and replacement
+orders are spaced by at least an hour, with at most five per ingress and
+hostname per rolling 24 hours, and each ingress caps its own new orders so that
+renewals always have room. An order past a limit waits an hour. Automatic
+renewals have no platform issuance quota. Each ingress permits 256 managed custom HTTPS names at the base size, up to 1,024 on
+larger ones, including pending and draining names, within its shared 1,024 HTTP hostname slots.
+
+Names under `ghostrack.io`, `ghostrack.cloud` and `gigahost.cloud` are the platform's and cannot be used as a public hostname; use a domain of your own.
+
+The same public hostname can use several managed CNAME targets for redundancy.
+Each proxy manages its own certificate. Any matching proxy can answer HTTP
+validation using the short-lived public challenge held by the backend. Private
+certificate and ACME account keys stay on the issuing proxy. Keep public port 80
+reachable for both initial issuance and automatic renewal.
+
+**HTTPS (passthrough)** sends encrypted TLS directly to the guest, which serves
+and renews its own certificate. Plain HTTP always redirects in this mode,
+because the guest port expects TLS. The saved redirect preference is retained
+if you switch back to HTTP mode. For a custom TLS hostname, use a DNS-only
+CNAME to the managed target, directly or through other names (up to 10), or A
+records, flattened or ALIAS answers included, with the TXT record shown beside
+the CNAME example, or on a Dedicated IP of your own. CDN-proxied answers do not
+prove ownership. A CDN can still use an HTTP origin when its DNS-only routing
+hostname points to the managed target and its origin request sends that
+hostname.
+
+### Client addresses with HTTPS passthrough
+
+In passthrough mode your app sees connections from the proxy, not from the
+visitor. **Send PROXY protocol v2** adds a PROXY protocol version 2 header with
+the visitor's address and port before the TLS stream; the encrypted stream
+itself is unchanged, including ALPN and client certificates. It is off by
+default and applies only to **HTTPS (passthrough)**; the setting is kept if you
+switch the mode and back.
+
+With it on, the listener on your guest port has to expect the header: a TLS
+server that does not reads it as a broken handshake, and every connection
+fails.
+The listener is safest when it accepts the header only from the address the
+proxy connects from: a client that reaches the port another way could send a
+header with any address. That address is on the route's card, after **PROXY
+v2**; it can change if the route moves to another gateway. In the examples
+below, `PROXY_ADDRESS` is the card's address:
+
+- nginx: `listen 443 ssl proxy_protocol;` with `set_real_ip_from PROXY_ADDRESS;`
+  and `real_ip_header proxy_protocol;`.
+- HAProxy: a plain `bind :443` with
+  `tcp-request connection expect-proxy layer4 if { src PROXY_ADDRESS }`.
+- Caddy: the `proxy_protocol` listener wrapper in the global `servers` options,
+  with `allow` set to `PROXY_ADDRESS`.
+
+The header names the visitor's IPv4 or IPv6 address and carries no other
+fields. An app shows as activating until its ingress runs a version that
+supports the header; until then that app is not served, and other apps keep
+working.
+
+A changed app stays pending until the ingress supports and applies its
+configuration. Older ingress software can keep serving other apps while an
+app that allows plain HTTP or uses a routing hostname waits for an update.
+Routing hostnames require a current ingress worker. Managed custom HTTPS also
+requires support for local certificate automation and shared challenge lookup.
+Operators must retain V4-capable binaries once an ingress receives the new
+certificate-automation authority, even when it contains no custom names or the
+names are later removed; older binaries refuse its saved authority. Ingresses
+whose saved authority remains V3 retain their existing V3 rollback requirement.
+
+## Kinds of public address
+
+Every instance reaches the internet one of these ways. The offering lists
+which it has, with their prices; the **IP** filter on **Capacity** and
+`--ip dedicated|shared` on `ghost catalog offerings` choose between the two
+kinds of address.
+
+| Host | Address | What the instance gets | Choose it with |
+| --- | --- | --- | --- |
+| [Cloud host](/reference/glossary/#cloud-host) | [Dedicated IP](/reference/glossary/#dedicated-ip) | A public IPv4 address of its own from the host's provider | No `--gateway-tier` (the default) |
+| Cloud host | Shared IPv4 | A range of the host's address's ports | `--gateway-tier shared-ip` |
+| [Home host](/reference/glossary/#home-host) | Dedicated IPv4 | Its own address on a shared [gateway](/reference/glossary/#gateway) | `--gateway-tier dedicated-ipv4` |
+| Home host | Dedicated gateway | The address of its own gateway | `--gateway-tier dedicated-gateway` |
+| Home host | Shared IPv4 | A range of a shared gateway's address's ports | `--gateway-tier shared-ip` |
+
+What each costs is on [Pricing and billing](/start/pricing/#gateway-charges-of-a-home-instance).
+
+One visitor address can hold at most 100 connections at once to the instances
+behind one gateway or cloud host, 1,000 on a gateway of its own.
+An instance can hold a limited number of connections at once, in and out,
+shown in its details.
+
+On a shared gateway, traffic for a home instance beyond twice its bandwidth
+limit is dropped before it reaches the instance.
+
+## Home instances: gateway tiers
+
+A home instance has a public IPv4 address on a hosted gateway, and
+home offerings require a tier. On the website, a home instance starts with
+Dedicated IPv4 at its default gateway location where available.
+
+| Tier | Gateway | What reaches the instance |
+| --- | --- | --- |
+| Dedicated IPv4 (`dedicated-ipv4`) | Shares a gateway in one of a few central regions with other home instances | Every protocol and port of its address |
+| Dedicated gateway (`dedicated-gateway`) | A gateway of its own in the region nearest to the provider's server, with a lower traffic rate; its address is the gateway's | Every protocol and port of the address but UDP ports 903 and 27492 and TCP port 27493, which the gateway keeps |
+| Shared IPv4 (`shared-ip`) | Shares a shared gateway's address with other instances | A range of the address's ports; see [Shared IP and ports](#shared-ip-and-ports) |
+
+Either way the instance's traffic crosses the provider's home connection, so
+it is not faster than that. The offering's `network` readings show what that
+connection delivers, which is worth a look before paying for a Dedicated gateway.
+
+### When there is no room
+
+- An offering lists only the tiers there is room for now.
+- It names `high_bandwidth` in `full_gateway_tiers` while the platform can set
+  up no gateway of its own for another instance. The website marks Dedicated
+  gateway **At capacity**.
+- When the gateways have no room for the instance, GhostRack does not accept
+  the creation, answers `capacity_unavailable`, and charges nothing. The
+  message says what is short: no public address free at the location, with when one is free
+  again and whether Dedicated gateway is available, or that no gateway can
+  be set up for Dedicated gateway or has room for another Dedicated IPv4
+  instance.
+
+When a location has different monthly base charges or traffic prices,
+choose the price in the location list. Choose an available speed in the
+**Bandwidth** dropdown below it. Shared IPv4 can offer 200 or 500 Mbit/s and
+Dedicated IPv4 can offer 500 Mbit/s. A location lists a speed only where
+a gateway can carry it. The dropdown shows the gateway's
+total monthly charge at that speed. An option marked **Full** cannot take
+another rental at the moment.
+
+Use **Settings** or `ghost instance gateway-bandwidth INSTANCE SPEED --yes`
+to change the speed on a running or stopped instance's shared gateway.
+Use `base` to return to the tier's included speed. The selected charge
+starts when you change the speed. An increase needs room at your gateway.
+
+## Gateway location
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The offering lists the locations with their distance, their gateway prices
+and a warning where traffic crosses a congested or long-haul path; the rent
+form shows each location's distance and gateway prices, for a Shared IP as
+well as for Dedicated IPv4. With the Shared IP chosen, the form shows that
+tier's prices at each location, and a location whose gateways have no free
+slice of an address is marked Full and cannot be chosen. Where none of the
+listed locations has a free slice on a path without a bottleneck, the form
+offers no choice for the Shared IP, and GhostRack places it at the closest
+location that has one, at the Shared IP's price. The instance shows its
+gateway's location. On its **Settings** tab, under **Gateway**, you can
+[change the gateway](#changing-the-gateway-of-a-home-instance): its tier, its
+location, or both.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost catalog offering <OFFERING_ID>
+ghost instance create \
+  --offering <OFFERING_ID> \
+  --image debian-13 \
+  --gateway-tier dedicated-ipv4 \
+  --gateway-location us-charlotte \
+  --ssh-key-file "$HOME/.ssh/id_ed25519.pub" \
+  --wait
+ghost instance gateway <INSTANCE_UUID> --location us-charlotte --yes --wait
+```
+
+The offering lists the locations as `gateway_locations`, closest to the host
+first, each with its distance, its gateway's monthly base charge and traffic
+price, and whether traffic between the host and it crosses a bottleneck. One
+is `preselected` and taken unless you choose another with
+`--gateway-location`. `instance get` shows the instance's `gateway_location`.
+
+Before it changes an instance's gateway, `ghost instance gateway` shows the
+new gateway's prices against the current ones and the charge of the change,
+and without `--yes` it only shows them. For a change to the tier and location
+the instance has already, it says so instead of showing prices, and the
+backend decides. `ghost instance gateway-location
+<INSTANCE_UUID> <LOCATION>` does the same as `gateway --location`.
+
+</TabItem>
+</Tabs>
+
+A Dedicated IPv4 or Shared IP home instance is reached through a shared
+gateway at one of a few locations.
+
+- The default is the closest to its host with room that crosses no
+  bottleneck (a congested or long-haul path), unless you chose another when
+  you created it.
+- You can choose a location across a bottleneck if you accept the bottleneck.
+- When no listed location without a bottleneck has room, GhostRack does not
+  accept the creation and names the closest location with room, which you can
+  choose.
+- When you change its gateway later, it gets a new public address, is
+  unreachable for the seconds the change takes, and pays the new gateway's
+  prices from the change on, as the offering lists them.
+
+### Changing the gateway of a home instance
+
+A home instance can change its gateway's tier between Shared IPv4, Dedicated IPv4 and Dedicated gateway, its location, or
+both. Shared IPv4 shares a
+gateway's address, Dedicated IPv4 gives the instance an address of its own
+on a shared gateway, and Dedicated gateway gives it a gateway of its own, whose
+address is the instance's. The offering lists each tier's prices, the shared
+tiers' at each location, so you can compare before you choose.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+On the instance's **Settings** tab, **Gateway** shows its tier, location and
+price now. Below that it lists every other choice, a tier at a location, with
+its distance and the prices the tier takes there, a Shared IP at a location
+with no free slice marked Full. The charge of the change stands beside the
+choices and in the dialog that asks you to confirm. Dedicated gateway is one
+choice, a gateway of the instance's own nearest to its host, with the tier's
+prices and the minutes it takes; it is marked Full while no gateway of its
+own can be set up. A Dedicated gateway instance is offered the shared tiers at
+their locations. An account on a trial whose limits hold keeps a Shared IP,
+so it is offered locations for the Shared IP only.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance gateway <INSTANCE_UUID> --tier shared-ip
+ghost instance gateway <INSTANCE_UUID> --location us-charlotte
+ghost instance gateway <INSTANCE_UUID> --tier dedicated-ipv4 --location us-charlotte --yes --wait
+ghost instance gateway <INSTANCE_UUID> --tier dedicated-gateway --yes --wait
+```
+
+`--tier` takes `shared-ip`, `dedicated-ipv4` or `dedicated-gateway`. The
+legacy names `shared-bandwidth` and `high-bandwidth` still work. If you omit
+the tier, the instance keeps its current one. Dedicated gateway without `--location`
+gets its gateway in the region nearest to the host; with one, at that
+location where GhostRack can set up a gateway of its own. A Dedicated gateway
+instance changes to another location with `--location` alone. Without
+`--yes` the command shows what the change costs and does, and the command to
+repeat with `--yes`; it writes nothing. `ghost instance gateway-location`
+moves a shared tier only.
+
+</TabItem>
+</Tabs>
+
+- A change costs the platform's instance creation charge, the same as
+  creating an instance, whichever tier and location you change to. That keeps
+  a change from being cheaper than renting anew. The offering lists it as
+  `instance_creation_charge_microusd`, and the website and `ghost` show it
+  before anything is charged. A live trial credit pays all of it when it
+  covers it on any size from GhostRack or a size up to 2 vCPUs from an approved
+  provider owned by a different account. A change to Dedicated IPv4 or Dedicated gateway, a move to another location within either
+  included, also carries the one-time
+  [setup fee](/start/pricing/#gateway-charges-of-a-home-instance), which
+  your funded balance pays, never trial credit, with the change's charge. A change of an instance
+  whose gateway is being taken out of service costs nothing; see
+  [When a gateway is taken out of service](#when-a-gateway-is-taken-out-of-service).
+- The instance gets a new public address and is unreachable for the seconds
+  the change takes. Your DNS records and the address you connect to need
+  updating; a notice tells you the new address when the change is done.
+- The new gateway's prices apply from the change on.
+- To Dedicated gateway, GhostRack first sets up the instance's own gateway, which
+  takes a few minutes. The instance stays on its gateway, reachable at its
+  address, until the new one runs; only then does it move, at the new
+  gateway's address. When no gateway of its own can be set up now, the change
+  is refused before anything is charged.
+- From Dedicated gateway, the instance's own gateway is retired after the
+  change, and its address goes with it: a gateway's address cannot be kept
+  for another gateway.
+- From Dedicated IPv4 or Dedicated gateway to a Shared IP, the instance gets the new slice's
+  default ports forwarded: the first to port 22 and every other to the same
+  number. Between two Shared IP locations the forwards stay as they are.
+  From a Shared IP to Dedicated IPv4 or Dedicated gateway, every port of the
+  new address is the instance's. A change of the ports
+  within a slice is a different action; see
+  [Shared IP and ports](#shared-ip-and-ports).
+- A change needs the instance running or stopped, and no other job active on
+  it. Your available balance must cover the charge, any setup fee, and a
+  month of the new gateway's higher base charge where it is higher, with the
+  protected balance kept.
+- If the change fails for a reason other than yours, for instance when the
+  new gateway cannot be set up, the instance stays on its old gateway with
+  its address, and the charge is refunded.
+- A location with no gateway room for the tier, or a Shared IP at a location
+  with no free slice, is refused with the closest location that has room,
+  which you can choose.
+
+### Changing the address of a cloud instance
+
+A cloud instance can change between a Dedicated IP and the Shared IP of its
+host. The instance restarts and gets a new public address, and with a Shared
+IP its ports. The change costs the instance creation charge, and a change to a
+Dedicated IP also the [setup fee](/start/pricing/#gateway-charges-of-a-home-instance).
+The new prices apply from then on.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+On the instance's **Settings** tab, the **IPv4 address** section shows the
+type now and offers the other, with its prices and the charge of the change.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance gateway <INSTANCE_UUID> --tier dedicated-ip
+ghost instance gateway <INSTANCE_UUID> --tier shared-ip --yes --wait
+```
+
+</TabItem>
+</Tabs>
+
+- App domains need a current public port saved again after the change.
+- An account on a trial whose limits hold keeps its Shared IP.
+- When the host has no free address or ports, the change is refused until one
+  is free.
+
+### When a gateway is taken out of service
+
+GhostRack never moves an instance with a Dedicated IP to another address.
+When its gateway is taken out of service, a notice invites you to move the
+instance to another location at a time of your choosing and links to its
+**Settings** tab. The instance keeps running where it is until you do.
+
+That move is GhostRack's decision and not yours, so it costs nothing: the
+instance creation charge and any setup fee are waived, and your balance does
+not need to cover them. The **Settings** tab and `ghost instance gateway` show the change as free
+while the instance is on the retiring gateway, in the dialog and in the quote
+before `--yes`, and the same holds for `ghost instance gateway-location`,
+which the notice names. The waiver ends with the move: once the instance is
+on another gateway, a change of it costs the charge again.
+
+## Shared IP and ports
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The instance's **Overview** shows the address with the SSH command for the
+port that goes to the instance's port 22, every public port with the
+instance's port it goes to, and the ports its outgoing connections leave
+from. You can change where a port goes on its **Settings** tab, under **Ports**.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance ports <INSTANCE_UUID>
+ghost instance ports <INSTANCE_UUID> set 1021=80 1022=443
+```
+
+`instance get` shows `port_forwards`, each public port with the instance's
+port it goes to, and `outgoing_ports`; `instance ports` shows them with the
+SSH command, and `instance ports ... set` sends public ports elsewhere, and the
+others stay.
+
+</TabItem>
+</Tabs>
+
+An instance with a Shared IP has no address of its own. It shares a public
+address with other instances and gets a range of its ports, TCP and UDP.
+
+- It gets as many ports as the offering's `shared_ip_ports` (20).
+- Each forwards to a port of the instance: by default the first to port 22,
+  for SSH, and every other to the same number on the instance.
+- The instance's outgoing connections leave from a range of source ports of
+  its own, so other instances on the address cannot use them up. A packet the
+  instance sends from the port a forward goes to leaves from that forward's
+  public port instead, so a peer that learns the address from it, as with a
+  BitTorrent or WebRTC node, reaches the instance on the port it saw.
+- The gateway, or a cloud host's router, follows a change within a minute and
+  drops the connections of a port whose target changed.
+- An instance's forwards can be changed 50 times in a rolling 24 hours.
+- A forward to port 0 closes its public port: nothing reaches the instance on
+  it, from the internet, other instances or a LAN mesh. Give it a port of the
+  instance to open it again. A port an app domain uses cannot be closed until
+  its domain is deleted.
+
+### Firewall
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+Tick **Firewall enabled** under **Advanced** when you rent with a Shared IP, or
+use **Enable firewall** in the **Firewall** section of the **Settings** tab.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance create ... --gateway-tier shared-ip --firewall
+ghost instance firewall <INSTANCE_UUID> enable
+ghost instance firewall <INSTANCE_UUID> disable
+```
+
+</TabItem>
+</Tabs>
+
+The firewall closes every public port of a Shared IP instance except the one
+to port 22 and those its app domains use.
+
+- With the firewall enabled, a port you give a port of the instance is open,
+  so set again each forward you want to keep, other than SSH.
+- Disabling it opens the closed ports at their defaults and leaves the
+  forwards you set as they are.
+- Enabling or disabling counts as a change of the forwards.
+- A clone, a move or a restore of a firewalled instance is firewalled too.
+- A Dedicated IP has no firewall: disable it before changing the instance to
+  one.
+
+### Home instances with a Shared IP
+
+- A `shared_ip` home instance shares its gateway's public address and is
+  placed at a [gateway location](#gateway-location) as a Dedicated IPv4
+  instance is, `--gateway-location` included. The offering lists the Shared
+  IP's monthly base charge and traffic price at each location beside the
+  Dedicated IPv4 ones, and whether the location is full for it, that is,
+  none of its gateways has a free slice of an address.
+- The price the offering lists at a location is the lowest of its gateways
+  with a free slice, whoever runs them. Of the gateways at that price, a new
+  instance gets a slice of the one with the largest share of its slices still
+  free, so the location's instances, their traffic and the effect of one
+  gateway's failure spread over those gateways. An instance stays on its
+  gateway: none is moved to even them out.
+- Once the gateways at the lowest price are full, the offering lists the next
+  price at the location, and an instance created then pays that one, also
+  one created just as the last cheaper slice was taken.
+- When it moves to another gateway, by your choice or because its gateway is
+  taken out of service, it gets that gateway's address and other ports, each
+  going where the one in its place went. A notice tells you the new address
+  and ports when it moves, and your DNS records and the ports you connect
+  to need updating.
+
+### Cloud instances with a Shared IP
+
+- A cloud offering whose hosts share their own address lists **Shared IP**
+  beside **Dedicated IP** when you rent it (in the API, a `shared_ip` price
+  among its `network_prices` beside the price without a tier).
+- An offering whose hosts have no address left may list only the Shared IP.
+- `--gateway-tier shared-ip` on such an offering gives the instance a slice
+  of its host's address instead of a Dedicated IP. There is no
+  `--gateway-location`, since its address is its host's.
+- It keeps its address and ports for as long as it exists.
+
+### Idle connections
+
+On an instance with a Shared IP, home or cloud, the gateway forgets an
+outgoing TCP connection that has been idle for about 2 hours, and gives its
+source port back: the connection's next packet then fails. TCP keepalive, or
+anything else the connection sends within the 2 hours, keeps it open.
+
+## From inside your instance
+
+An instance can ask for its own public address and ports, for a script or
+a look at login:
+
+```sh
+curl -s http://169.254.169.42/v1/network        # JSON
+curl -s http://169.254.169.42/v1/network.txt    # one line
+```
+
+The instance's host or router answers, and the request goes no further. An
+instance with a Dedicated IP:
+
+```json
+{
+  "version": 1,
+  "public_ipv4": "203.0.113.7",
+  "address": "dedicated",
+  "port_slice": null
+}
+```
+
+On a gateway's own address, `reserved_ports` lists the ports the gateway
+keeps, for example `{"tcp": [22], "udp": [51820]}`. An instance with a
+Shared IP:
+
+```json
+{
+  "version": 1,
+  "public_ipv4": "203.0.113.7",
+  "address": "shared",
+  "port_slice": {
+    "incoming": [{"public_port": 20000, "guest_port": 22}, {"public_port": 20001, "guest_port": 80}],
+    "outgoing": {"first_port": 30000, "ports": 100}
+  }
+}
+```
+
+Incoming ports carry TCP and UDP alike. Later versions may add fields, so a
+script reads the ones it knows and ignores the rest. The line reads
+`Dedicated IP 203.0.113.7` or `Shared IP 203.0.113.7, ports 20000→22,
+20001→80; outgoing ports 30000–30099`. Until the host knows the address (for example just after the instance is
+created or moved), the answer is
+`Address not known yet.` (HTTP 503).
+
+The same address serves the time over NTP (UDP 123): container instances
+whose host gives them no KVM PTP clock keep their clock from it, and VMs run
+their distribution's time service.
+
+New VMs and instances installed from a stock GhostRack container image show
+a banner when you log in. It includes the instance's size, CPU, root disk,
+disk I/O limits, host bandwidth cap, running OS, and network details when
+available. Container instances also show their image and digest. Newly
+installed VMs record and show the digest of their install image. Existing
+instances can query the address from inside the guest.
+
+## Instances on the same host
+
+Instances on the same host, cloud or home, reach each other at their public
+addresses and ports, as they would from the internet. An instance with a
+Shared IP is reached at its address's forwarded ports. The instance that
+receives sees the sender's public address, and for a Shared IP one of the
+sender's outgoing ports. On any host, a packet the sender sends from the
+port a forward goes to arrives from that forward's public port instead, as it
+does from the internet. This traffic stays on the host, so it is not billed,
+and mail and SIP between such instances are not blocked, since they never
+leave the host. It keeps to each instance's [bandwidth limit](#bandwidth-limits), as its
+other traffic does.
+
+## Instances on one local network
+
+Two home instances on two home hosts that share one local network, of one
+provider or of two, each with a Dedicated IP or a Shared IP, reach each
+other straight over that network rather than through their gateways, once
+the hosts have found each other there. They still reach each other at
+their public addresses and ports (a Shared IP at its forwarded ports), and
+the instance that receives sees what it would see through the gateways:
+the sender's public address, and for a Shared IP one of the sender's
+outgoing ports, or its forward's public port when it sends from the port
+the forward goes to. Nothing changes for them but the speed and the
+latency. The traffic between the two hosts is encrypted, and what each
+instance sends the other there is billed at the
+[LAN mesh price](/start/pricing/#traffic-between-your-own-instances), to
+the sender alone. Mail between the two is not blocked, since it never
+leaves that network. It keeps to each instance's
+[bandwidth limit](#bandwidth-limits).
+
+The ports a gateway keeps of its own address, and a Shared IP's ports
+without a forward, keep going through the gateways. When the two hosts lose
+sight of each other on their network, new connections go through the
+gateways again within about 15 seconds. Open connections carry on there
+when their addresses and ports stay the same: those of a Dedicated IP, and
+those of a Shared IP to or from one of its forwarded ports; they may pause
+for a few seconds while both hosts switch. A Shared IP's other open
+connections, from its outgoing ports, leave its gateway from another port,
+so they end and the application reconnects. While an instance on either
+host is created, deleted or given another address or forward, new
+connections between the two hosts' instances go through their gateways for
+up to about a minute, until both hosts know the change.
+
+### Renting on one local network
+
+The home hosts of one local network that each reach every other one there
+form a LAN mesh; a host that cannot reach one of them is left out of it
+until it can. To add instances there, open the capacity of the mesh: a
+provider's page lists its LAN meshes, each with a **View offerings** link, and
+an instance's **Mesh** tab links to the mesh of its host, when it is in
+one, with **Add instances in this LAN mesh**. That list holds only the
+offerings on the mesh's hosts and names the mesh and its traffic price,
+and an instance rented from it, on the website or with the command its
+offering's page shows, is placed on one of them. `ghost catalog offerings
+--lan-mesh` and `ghost instance create --lan-mesh` take the same ID.
+
+## Your instances on different hosts
+
+Your own instances on two different hosts, two home hosts in different
+places or a home host and a cloud host, each with a Dedicated IP or a Shared
+IP, reach each other directly across the internet rather than through the
+home side's gateway, where the hosts' internet connections allow it. A
+cloud host reaches any home host this way; two home hosts reach each other
+where both their routers keep a connection's port the same toward every
+address (most home routers do), and otherwise keep using their gateways.
+Nothing changes for your instances: they reach each other at their public
+addresses and ports (a Shared IP at its forwarded ports), and the instance
+that receives sees what it would see through the gateways: the sender's
+public address, and for a Shared IP one of the sender's outgoing ports, or
+its forward's public port when it sends from the port the forward goes to.
+The traffic between the hosts is encrypted.
+
+Only your own instances reach each other this way. Another customer's
+instance on one of the same hosts still reaches yours through the
+gateways, as before. A path that cannot carry full-size packets (some
+`PPPoE` or DS-Lite lines) is not used, so no connection stalls on it. A
+Shared IP's ports without a forward keep going through the gateways, as on
+one local network.
+
+When a home line changes its address, as many do every day, the hosts
+find each other again within a minute or so; in the meantime your
+instances use their gateways. Open connections carry on there when their
+addresses and ports stay the same: those of a Dedicated IP, and those of a
+Shared IP to or from one of its forwarded ports. A Shared IP's other open
+connections, from its outgoing ports, end, and the application reconnects.
+
+## Bandwidth limits
+
+Every instance's bandwidth is limited, each direction alike, by how it
+reaches the internet and its size:
+
+| How it reaches the internet | Limit |
+| --- | --- |
+| Home, Shared IPv4 | 20 Mbit/s |
+| Home, Dedicated IPv4 | 100 Mbit/s |
+| Home, Dedicated gateway | No limit |
+| Cloud, Shared IPv4 | 50 Mbit/s at 1 vCPU, 100 at 2, 250 at 4, 500 at 8, unlimited at 16 |
+| Cloud, Dedicated IP | 100 Mbit/s at 1 vCPU, 200 at 2, 500 at 4, unlimited at 8 |
+
+- A home instance's limit is applied on its gateway and on its host, at the
+  same rate, so it is no lower than the table says: its host holds back its uploads
+  before they leave the home connection, where a burst would slow its
+  neighbours, and its traffic with other instances on the host, which never
+  reaches the gateway, keeps to the limit too. A cloud instance's limit is
+  applied on its host.
+- **Capacity**, the offering page and the rent form show each choice's limit
+  beside its traffic price, and the instance's **Overview** shows its own as
+  **Bandwidth**. The quote `ghost instance create` prints names the limit of
+  the chosen network, and `ghost instance get` shows an instance's as
+  `bandwidth`.
+- An upgrade gives the instance its new size's limit, and a change of these
+  limits by GhostRack reaches a running instance without a restart.
+- A gateway of its own includes 2 TB of traffic for each 30 days it has
+  run; traffic far above that allowance is slowed until the allowance
+  catches up, and **Bandwidth** then shows the limit in force.
+
+### Cloud bandwidth upgrades
+
+Choose **Bandwidth** when creating a cloud instance or in its **Settings**.
+The 2×, 5× and 10× tiers multiply the included bandwidth for the selected
+size and address. GhostRack shows the tiers that the host's configured upload
+speed can support. An unlimited included tier already runs at the available
+speed.
+
+The default monthly extras are $1, $4 and $9. The price shown when you
+buy the tier joins your regular instance bill once the change applies.
+Choose **1× · Included** in Settings to remove the extra charge.
+
+To change the tier from the CLI, use `ghost instance set-bandwidth <INSTANCE> <BANDWIDTH>`.
+Cloud instances accept `1x`, `2x`, `5x` and `10x`. Cloud instances and home
+instances on a shared gateway also accept an exact available speed, such as
+`50M` or `100M`. Add `--yes` to accept the quoted price and apply the change.
+
+After a resize, an address change or a change to the host's upload speed,
+Settings shows the speed the tier can deliver. When a cheaper tier would
+give the same speed, GhostRack switches to it and reduces the charge.
+
+An instance's limit can be lowered further to a number of your own, which
+suits reselling an instance's bandwidth or keeping a busy instance from
+using all of it. Set it in the **Bandwidth limit** section of the
+instance's **Settings** tab, with `ghost instance bandwidth-limit`, or through
+the API. You can change or remove the cap without a restart. It only lowers
+the bandwidth of the instance's current tier, and the price stays the same.
+The Overview shows the limit in force beside the one it was lowered from.
+
+## Mail
+
+An instance cannot send mail straight to other mail servers or submit it at a
+mail service: its outgoing TCP connections to ports 25, 465 and 587 are
+dropped, on every host. That way an instance that sends spam cannot put the
+addresses of its host or of GhostRack's gateways on blocklists.
+
+- Mail can be sent through a mail service's HTTPS API, which every instance
+  may use, or through any port once support has lifted the block.
+- Receiving mail works on every port.
+- The API and `ghost instance get` show `outgoing_mail_allowed` on each
+  instance, false unless support lifted the block for your account.
+- To have it lifted, open a [support ticket](/using/support/) in the
+  `networking` category saying what the mail is for. Once lifted, every
+  instance of the account sends freely within a minute, running ones too.
+- The block is lifted for legitimate mail on the condition that the account
+  sends no spam, as the
+  [Acceptable Use Policy](https://ghostrack.io/acceptable-use) says, and it
+  can be put back if it does.
+
+## SIP
+
+Outgoing plain SIP, TCP and UDP to port 5060, is blocked the same way, since
+scans of phone systems draw abuse complaints to shared addresses. SIP over TLS
+on port 5061 stays open, and SIP that reaches an instance is answered as
+usual. The API and `ghost instance get` show `outgoing_sip_allowed` on each
+instance, and support lifts this block, apart from the mail block, for an account whose
+phone system needs plain SIP, through a `networking` ticket as for mail.
+
+## Scanning
+
+Scanning hosts or networks you do not own or have permission to test is
+against the
+[Acceptable Use Policy](https://ghostrack.io/acceptable-use).
+It lands an address on blocklists, and an address or gateway is often shared,
+so one scan can cost other instances their mail and their reach. The gateways
+and routers therefore count each instance's new outgoing connections.
+
+**What counts.** New connections to many different addresses, most of which
+never answer. An address counts once, however often it is tried, and one that
+answers once is answered, so retrying a server that is down is not scanning. A
+peer-to-peer node, a crawler or a busy client reaches many addresses too, but
+they mostly answer, so those are not scans. Only counts are kept, never the
+addresses reached.
+
+**What happens.** An instance that looks like it is scanning has its new
+outgoing connections limited to a low rate. If that goes on, or it starts again
+soon after a limit is lifted, they are blocked. Either way:
+
+- You get a notice with what was seen, the instance's page shows it on every
+  tab, and `ghost instance get` says it in a line (`egress_restriction` in its
+  JSON).
+- Connections that are already open keep working, and so do incoming
+  connections, your SSH among them.
+- DNS to the default resolvers, 8.8.8.8 and 1.1.1.1, keeps working. Lookups
+  through any other resolver stop under a block and share the low rate under a
+  limit, so an instance that uses its own does better on those two for now.
+- Other instances, on the same address too, are not affected.
+
+**If this is a mistake, or you have stopped.** Choose **Contact support** on
+the instance's page, which opens a ticket about that instance, and say what the
+instance does. Support looks at it and lifts the limit or block. A compromised
+instance is a common cause, so it helps to check it for logins and processes
+you do not recognize first. For agreed security testing, ask support first, and
+the instance can be allowed.
+
+## Congestion control of a home instance
+
+A home instance starts with BBR and the `fq` queue discipline, where a virtual
+machine's image would use cubic. Its traffic crosses a tunnel over the
+provider's home line, which has a long round trip and some loss, and cubic
+cuts its rate at every loss: one stream from a home instance 72 ms from its
+viewer reached 4.5 Mbit/s with cubic and 75 Mbit/s with BBR. Cloud instances
+keep the image's own setting.
+
+A virtual machine gets it at its first boot, from two files and a command of
+the platform's cloud-config. To switch back, put a file that sorts after
+`60-ghostrack-bbr.conf` (`60-gigahost-bbr.conf` on an older instance) in
+`/etc/sysctl.d`, such as `70-cubic.conf`, with
+`net.ipv4.tcp_congestion_control = cubic` and `net.core.default_qdisc = fq_codel`,
+or remove the platform's two files and reboot. Neither is written again after
+the first boot; a reinstall writes them anew. A container starts with the same
+two settings on its kernel command line, and its processes may set them with
+`sysctl`, which the container's own settings override.
+
+## MTU of a home instance
+
+A home instance's network interface has an MTU of 1420, that of the WireGuard
+tunnel to its gateway, and the MSS of TCP connections through the tunnel is
+clamped to 1380, so ordinary traffic needs no setting from you.
+
+A tunnel of your own inside the instance, such as a WireGuard or other VPN
+server, carries its packets inside that one and needs a smaller MTU. 1340,
+the tunnel's 1420 less WireGuard's 80 bytes, works for WireGuard. With the
+default of 1420, its connections stall.
+
+## Gateway traffic of a home instance
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The instance's Overview shows under **Gateway traffic** what its gateway
+counted over the last hour and the last day in each direction, incoming and
+outgoing apart.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance gateway-traffic <INSTANCE_UUID>
+```
+
+The API serves the same figures at
+`GET /v1/instances/{instance_id}/gateway-traffic`.
+
+</TabItem>
+</Tabs>
+
+A home instance's gateway counts for the instance, in each direction:
+
+- what reached the gateway for the instance's address;
+- what it passed on; outbound, this counts only the instance's own packets,
+  not the tunnel's;
+- what its firewall dropped;
+- while the gateway carries no other instance, also the packets its tunnel
+  toward the instance discarded while the tunnel was down.
+
+These figures are for information only, and billing does not use them. What
+the gateway bills is under [Traffic](/start/pricing/#traffic).
+
+## Rotating a home instance's gateway keys
+
+```sh
+ghost instance rotate-gateway-keys <INSTANCE_UUID> --wait
+```
+
+This replaces a home instance's WireGuard key on its host, which is the
+remedy when the key may be lost or compromised.
+
+- On a running instance, the tunnel to the gateway is down from the moment
+  the host installs the new key until the gateway applies it, a few seconds,
+  so connections through it may stall or drop. The job finishes once the
+  gateway reports a handshake with the new key.
+- On a stopped instance, the host keeps the new key for the instance's next
+  start, and the job finishes without waiting for a handshake.
+
+## An address after deletion
+
+A cloud instance's public IPv4 address rests for an hour after the instance is
+deleted, so that what is still meant for the instance, such as the traffic
+your DNS records send there, reaches no other customer meanwhile; after that
+another instance may get it.
+
+- The address rests only from other accounts. An instance you create within
+  the hour on a host that can use the address gets it back at once, before
+  any other free one, even where the catalog shows no address free for its
+  size.
+- DNS records are best updated within the hour.
+- If you used an address before, plain `ssh` warns about a changed key when
+  you reach a new instance there. `ssh-keygen -R "[address]:port"` removes the
+  old line (`ssh-keygen -R address` for port 22). ghost keeps host keys per
+  instance and does not warn.
+- The address of an instance whose creation failed was never the instance's
+  and is free at once, unless it was your own resting address, which keeps
+  its rest from other accounts.
+- A Dedicated IPv4 home instance's address rests for an hour too, from
+  other accounts only, and your next instance at the same gateway location may
+  take it back; a Dedicated gateway home instance's address goes with its
+  gateway.
+- A Shared IP's ports rest for an hour from every account, yours included, so
+  an instance you create again gets other ports. A new instance takes ports
+  that no instance had before, and when there are none, the ports that have
+  been free the longest.

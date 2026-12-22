@@ -1,0 +1,461 @@
+---
+title: Pricing and SLA
+description: What a host earns, the sizes it offers, how to set its prices and SLA, and how changes reach existing rentals.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+The prices you set are what you earn. You set them per host, once it is
+enrolled:
+
+- what you earn for compute, per vCPU or as a total for the whole host;
+- on a cloud host, what you earn per TB of a rental's traffic and per
+  rental's public address;
+- the host's [SLA](#sla).
+
+You set and change a host's prices on its **Pricing** tab on the website or
+with the API (`ghost provider set-pricing`). The agent's configuration and
+deployment files do not hold prices, and a change needs neither a new
+enrollment nor a deployment. Before the host accepts rentals, its capacity,
+storage-pool, location, and pricing setup need to be complete in your
+provider account.
+
+## What renters pay
+
+Renters pay each of your prices plus the platform's share: the platform keeps
+15% of what renters pay for your prices, so a renter pays what you earn
+divided by 0.85, rounded up to a whole micro-dollar.
+
+| You earn | A renter pays |
+| ---: | ---: |
+| $85.00 | $100.00 |
+| $3.672 a month | $4.32 |
+
+If the platform's share ever changes, what you earn does not: renters' prices
+change instead, lower ones at once and higher ones after 90 days' notice.
+
+## Sizes
+
+You choose two settings, and every size is derived from them:
+
+- **R**, the RAM per hardware thread (`memory_bytes_per_cpu_core`)
+- **D**, the disk per hardware thread (`root_storage_bytes_per_cpu_core`,
+  one for each [capacity profile](/providers/operations/#add-a-capacity-profile))
+
+Each size reserves a number of your hardware threads and gets R and D for
+each of them. Your host offers one ladder of sizes, each with twice the RAM
+and the disk of the one before:
+
+- One size with 1 vCPU for container instances only
+- Two sizes with 1 vCPU
+- Two sizes with 2 vCPUs
+- Then 4, 8, 16 vCPUs and so on, each reserving as many threads as it has
+  vCPUs
+
+The last size has `cpu_core_limit_per_numa_node` vCPUs, a power of two or
+not. No VM has more, and every VM remains within one NUMA node.
+
+A [mid-step](/reference/glossary/#mid-step) is a size for a guest that needs
+more CPU but not more memory. Between two sizes of N and 2N vCPUs, from the
+larger 2-vCPU size up, a mid-step has 2N vCPUs with the RAM and disk of the
+N-vCPU size, where the 2N-vCPU size exists.
+
+### The ladder of an example host
+
+A host with 16 hardware threads per NUMA node
+(`cpu_core_limit_per_numa_node = 16`) offers these sizes. The example
+columns are for R = 4 GiB and D = 64 GiB. Compute earnings are a multiple of
+what one thread earns, which is what you set per vCPU.
+
+| vCPUs | Threads reserved | RAM | Disk | Example RAM | Example disk | Compute earnings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1† | ⅛ | R/8 | D/8 | 512 MiB | 8 GiB | 0.125 |
+| 1 | ¼ | R/4 | D/4 | 1 GiB | 16 GiB | 0.25 |
+| 1 | ½ | R/2 | D/2 | 2 GiB | 32 GiB | 0.5 |
+| 2 | 1 | R | D | 4 GiB | 64 GiB | 1 |
+| 2 | 2 | 2R | 2D | 8 GiB | 128 GiB | 2 |
+| 4, mid-step | 2 | 2R | 2D | 8 GiB | 128 GiB | 3 |
+| 4 | 4 | 4R | 4D | 16 GiB | 256 GiB | 4 |
+| 8, mid-step | 4 | 4R | 4D | 16 GiB | 256 GiB | 6 |
+| 8 | 8 | 8R | 8D | 32 GiB | 512 GiB | 8 |
+| 16, mid-step | 8 | 8R | 8D | 32 GiB | 512 GiB | 12 |
+| 16 | 16 | 16R | 16D | 64 GiB | 1 TiB | 16 |
+
+† For container instances only.
+
+Under contention, each guest gets CPU in proportion to the threads it
+reserves; on an idle host it can use all of its vCPUs. With more NUMA nodes
+the host sells more of these sizes, not larger ones.
+
+A VM weighs on the host's scheduler in proportion to its RAM. A mid-step
+weighs as much as the size with the same RAM, the 4-vCPU mid-step as much as
+the larger 2-vCPU size. A node holds as many VMs as their CPU shares allow,
+each with its size's RAM, 64 MiB of which is the VM's own overhead;
+[How much RAM the host needs](/providers/hypervisor/#how-much-ram-the-host-needs)
+says what RAM a host needs for them.
+
+The sizes of ⅛ thread take at most a quarter of each NUMA node's threads,
+and the sizes of ⅛ and ¼ thread together at most half, so a node holds at
+most 4 instances per thread. When that share is full, those sizes are sold
+out on your host while the larger ones stay on sale.
+
+### The platform's minimums
+
+The platform offers no new VM with less than 1 GiB of memory, counted on
+the size's RAM, 64 MiB of VM overhead included, or with less than 8 GiB of
+root disk, which most images need. A size of your host with less of either
+is not offered, so the ladder starts higher.
+
+- A host with less than 4 GiB of RAM per hardware thread does not offer the
+  smallest 1-vCPU size, and one with less than 2 GiB not the second one
+  either.
+- With `memory_bytes_per_cpu_core = "1.5G"` the two 1-vCPU sizes would have
+  384 MiB and 768 MiB, and the smallest VM the host offers is the first
+  2-vCPU size, with 1.5 GiB.
+- With `root_storage_bytes_per_cpu_core = "25G"` the smallest 1-vCPU size
+  would have 6.25 GiB of disk, and the smallest VM is the second 1-vCPU size,
+  with 12.5 GiB.
+
+The larger sizes are not affected, and VMs that run keep their size when a
+minimum changes.
+
+- The host's **Overview** and **Pricing** tabs show sizes whose reserved
+  threads fit the profile's CPU limit. **Overview** shows each size's RAM
+  and disk and whether it qualifies as a VM or a container, with the reason
+  when it falls below a minimum.
+- `ghost provider host get HOST_UUID` lists the sizes that are not offered in
+  `sizes_below_minimum_memory` and `sizes_below_minimum_disk`.
+- The host's **Pricing** tab omits sizes that qualify as neither a VM nor
+  a container from what each size earns.
+
+Enrollment boots the smallest and the largest size the host will offer.
+GhostRack does not accept a host that would offer no size as either a VM or a
+[container instance](/using/rent/#renting-a-container-instance), and its
+message names the `…_per_cpu_core` setting to raise.
+
+## Compute earnings
+
+What you set for compute is the price for a month of one vCPU with the host's
+full RAM and disk per hardware thread, as the sizes that are not mid-steps from the
+larger 2-vCPU size up have it.
+
+- A size's compute earnings follow its RAM, as the table above shows.
+- A mid-step earns 1.5 times the size with the same RAM, halfway between that
+  size and the next.
+- Each rental earns its size's share of the compute earnings.
+- Only the final price of each size is rounded down, to a whole
+  micro-dollar.
+
+### Per vCPU or for the whole host
+
+You can give the compute earnings as a total for the whole host instead.
+GhostRack divides it by the host's saleable vCPUs when you publish (its vCPU
+limit per NUMA node times its NUMA nodes), and keeps it exactly as the total
+and those vCPUs, never as a rounded rate.
+
+- $100.00 for a host of 7 vCPUs is kept as $100.00 for 7 vCPUs, so the base
+  price of a 7-vCPU size that is not a mid-step earns exactly $100.00 of
+  compute a month, and every smaller size its share of it.
+- The website has one monthly compute field per profile. Enter what you
+  earn at the profile's CPU limit, or at the host's saleable vCPU count if
+  that count is lower or the profile has no limit. GhostRack keeps the
+  amount and CPU count exactly.
+- If a host's capacity is
+  [raised](/providers/operations/#change-a-hosts-capacity) later, the price of
+  every size stays as it was, for new and existing rentals. The total shown
+  grows with the host's vCPUs up to the profile's CPU limit, and nothing is
+  published again.
+
+The CLI and API whole-host option still uses the host's full saleable vCPU
+count for every profile.
+
+### CPU utilization
+
+Only the compute part scales with CPU utilization. At full CPU use a VM
+earns 1.5× the compute earnings of as many vCPUs at your price per vCPU as it
+has. The sizes with less than the host's full RAM per thread (both 1-vCPU
+sizes, the 2-vCPU size with the least RAM, and the mid-steps) therefore earn
+less only below full CPU use.
+
+A home VM's gateway is paid for separately by its renter and is not affected
+by CPU utilization.
+
+## When a rental pays
+
+A rental pays the base price from when its creation succeeds until its
+deletion completes, whatever the VM's power state, except while your host is
+down: the downtime that SLA credits count bills no base price and no CPU time.
+A stopped VM is billed like a running one except that it uses no CPU time.
+
+## Traffic
+
+The platform meters traffic, never your hypervisor: the router VM on a cloud
+host and the hosted gateway of a home VM do. It is billed as counted,
+including while your host is down.
+
+- On a cloud host you set what you earn per TB of a rental's traffic.
+  What a rental on your cloud host sends over an internet host-mesh link
+  (or for a disk copy over the internet mesh) is billed at the lower of the
+  WAN mesh price and the rental's own traffic rate, and you earn it less the
+  platform fee.
+- A home host earns nothing for traffic: its customers pay the traffic rate
+  of their gateway, and your prices name traffic earnings of 0. The one
+  exception is the LAN mesh: what a customer's instance on your home host
+  sends to an instance on another home host of the same local network is
+  billed at the LAN mesh price, $1.00/TB, all of it yours, with no
+  platform fee (see [Home mode](/providers/home-mode/#several-home-hosts-on-one-network)).
+  The bytes billed are your host's count of what its instance sent, capped
+  by the instance's bandwidth limit (with a quarter of margin).
+- **Earnings** shows **WAN mesh** and **LAN mesh** as their own columns and
+  each host's mesh traffic and earnings over the last 30 days, and a host's
+  **Mesh** tab shows its daily rows.
+- Sizes use binary units (GiB, TiB); traffic prices are per TB of 10^12
+  bytes; monthly prices use a 30-day month.
+
+## Addresses
+
+A cloud host can also earn for each rental's
+[Dedicated IP](/reference/glossary/#dedicated-ip): an amount per rental and
+month, whatever its size, which renters pay beside the base price for as long
+as the rental is billed and keeps its address.
+
+- It starts at $0.
+- Until GhostRack enables address prices, an address earns nothing, and
+  GhostRack does not accept a higher amount.
+- A home host earns nothing for addresses: its customers pay their gateway
+  for theirs, and your prices name address earnings of 0.
+- Like your other prices, a new address price applies to new rentals at once
+  and to existing ones after the 90-day notice.
+
+The address price applies to rentals with a Dedicated IP only. A rental with
+a [Shared IP](/providers/cloud-mode/#shared-ip-the-hosts-own-address) of your
+host's own address takes none of your addresses and pays nothing for the
+Shared IP: there is no price for it to set. It pays your base and CPU
+prices as any rental does, and twice your traffic price, rounded up: you
+earn twice your traffic earnings per TB of its traffic, and the platform
+its share of the whole. Your published traffic price, and its ceiling, stay
+as you set them.
+
+## Backups
+
+Backups are no part of your prices. A backup stored on your host costs
+renters the same on every host, at the platform's
+[local backup prices](/start/pricing/#backups), and you earn what your
+customers pay for the backups on your host less the same platform share of
+15%.
+
+## Setting prices on the website
+
+<Steps>
+
+1. Open the host under **Provider** › **Hosts** and its **Pricing** tab
+   (`/provider/hosts/HOST_ID/pricing`).
+2. Type the amounts you want to earn, in dollars, and publish.
+
+</Steps>
+
+The **Pricing** tab shows what the host earns today:
+
+- per vCPU (with the vCPUs a whole-host total was given for);
+- in total for each profile at its current CPU count, up to its configured limit;
+- per TB of traffic and per address on a cloud host;
+- the SLA.
+
+On a host with one profile, use **You earn for this profile** if its CPU
+limit is below the host's saleable vCPU count, or **You earn for the whole
+host** otherwise. If you type the amount shown back, the compute earnings
+stay exactly as they are while you change the other prices.
+
+A host with several [capacity profiles](/providers/operations/#add-a-capacity-profile)
+shows the prices apart. The terms, the traffic, the address and the SLA, come
+once, and each profile has its heading, named by the drive class and the ID of
+its pool, with its own compute field and table of sizes. The comparison
+shows each configured CPU limit. A profile that has no price yet is **Not listed**, and you
+publish one by typing an amount. The form publishes what you changed alone: the
+terms, a profile's compute earnings, or both, and each part can be published
+once every 12 hours.
+
+The table of sizes lists each size by its vCPUs, with its **RAM** and
+**Disk**, and what it earns today (**Current / month**) and with the amounts in
+the form (**New / month**). It omits sizes whose CPU reservation exceeds the
+profile's configured limit. Every amount on the page is what you earn;
+renters pay each one plus the platform's share.
+
+## Publishing with `ghost`
+
+Before you open a newly enrolled host to rentals, publish what it earns.
+
+<Steps>
+
+1. You save your desired profile as `pricing.json`:
+
+   ```json
+   {
+     "compute_earnings": {"microusd_per_month": 13770000, "vcpus": 1},
+     "network_earnings_microusd_per_tib": 8704000,
+     "sla_target_basis_points": 9800
+   }
+   ```
+
+2. To publish it, with revision 0 the first time, and read it back, run:
+
+   ```sh
+   ghost provider set-pricing HOST_ID --file pricing.json --expected-revision 0 --reason "Initial pricing"
+   ghost provider pricing HOST_ID
+   ```
+
+3. For an update, give the current revision, which the command returns,
+   instead of zero. This keeps an outdated editor from overwriting another
+   change.
+
+</Steps>
+
+### The fields
+
+These are example values. CLI/API amounts use micro-USD: 1,000,000 micro-USD
+is $1.
+
+| Field | What it is |
+| --- | --- |
+| `compute_earnings` | What a vCPU earns per 30-day month, `{"microusd_per_month": ..., "vcpus": 1}`; here $13.77 a month per vCPU, $220.32 for a host of 16 vCPUs |
+| `base_host_earnings_microusd_per_month` | Instead of `compute_earnings`, a total for the whole host, such as `220320000`, kept for the host's saleable vCPUs at publication; you give one of the two, not both |
+| `network_earnings_microusd_per_tib` | Traffic earnings per TB of guest ingress plus egress, here $8.704 per TB; for a home host they have to be 0 |
+| `address_earnings_microusd_per_month` | A cloud host's, what each rental's address earns a month (0 on a home host); optional |
+| `sla_target_basis_points` | The [SLA](#sla): 9900 for 99%, 9990 for 99.9%, 9999 for 99.99% |
+
+- You can earn at most $43,200 a month for the whole host (what a vCPU earns
+  times the host's vCPUs). GhostRack does not accept earnings above the
+  configured platform ceilings.
+- A host's compute price is at least, by default, $0.50 a month per vCPU plus
+  $0.05 per GiB of RAM it sells, for the whole host.
+  When a profile has a lower CPU limit, the website shows both bounds in
+  the compute field's units.
+- A file from before that names `fixed_instance_earnings_microusd_per_month`
+  still works while the amount is 0. GhostRack does not accept any other
+  amount, since there is no price per instance to set, and its message says
+  so: nothing is published that you did not set.
+- When GhostRack does not accept a higher traffic amount, its message names
+  the most the renters' traffic ceiling lets you earn.
+- You can also give the address earnings with `--address-earnings` on
+  `ghost provider set-pricing`. Left out, the host's address earnings stay as
+  they are, so a file from before it changes none. When GhostRack does not
+  accept a higher amount, its message names the most the address ceiling
+  lets you earn.
+
+### A host with several profiles
+
+A host with several capacity profiles takes its prices in parts: the terms,
+and each profile's compute earnings, apart. A file with the top-level keys
+`terms` and `compute` publishes them:
+
+```json
+{
+  "terms": {
+    "network_earnings_microusd_per_tib": 8704000,
+    "sla_target_basis_points": 9800
+  },
+  "compute": [
+    {"root_pool": "guest-root", "base_host_earnings_microusd_per_month": 220320000},
+    {"root_pool": "hdd/guest-root", "compute_earnings": {"microusd_per_month": 4000000, "vcpus": 1}}
+  ]
+}
+```
+
+- Each `compute` entry names a root pool of the host and gives
+  `compute_earnings` or `base_host_earnings_microusd_per_month`, as above.
+- You can give `terms`, `compute` or both, and leave out what you do not
+  change. The terms reach every rental of the host, and a profile's compute
+  earnings the rentals on its pool.
+- The earlier file with one set of `values` takes only a host with one
+  profile. For a host with several GhostRack answers
+  `pricing_needs_parts`.
+
+### What `ghost provider pricing` shows
+
+`ghost provider pricing` shows what the host earns as published:
+
+- its `values`, whose `base_host_earnings_microusd_per_month` is what the
+  compute earnings make for the whole host today;
+- beside them `compute_earnings` as you gave it (for 1 vCPU, or the
+  whole-host total for the host's vCPUs then);
+- and `saleable_vcpus`, the host's current vCPUs;
+- `capacity_profiles`, each profile's root pool and its compute earnings,
+  none while it is not priced, with `terms_published_at` for the terms.
+
+The `values` of `ghost --json provider pricing HOST_ID` are a valid
+`pricing.json`, with the whole-host total.
+
+## Existing customers
+
+New rentals earn your new prices at once. Existing instances receive a
+notice with their new prices and the exact effective time, then switch
+automatically after 90 full days. This applies to increases and reductions.
+
+- You can change the host's terms and each capacity profile's compute price
+  once every 12 hours. Every revision has its own 90-day delay.
+- The policy includes instance prices, traffic, address prices and gateway
+  base charges.
+- A backup keeps the storage and restore prices recorded when it was made,
+  even if its source instance has been deleted.
+
+### The increase limit
+
+An increase for an existing instance is limited per price component to a
+multiple of the price in effect when you publish; the platform sets the
+multiple, ten times by default.
+
+- A higher published price still applies to new rentals at once, while
+  existing instances switch to the capped price and their notice shows both.
+- To raise a price further, you publish another revision after the first one
+  has taken effect.
+- A component whose price in effect is zero is not limited this way; only the
+  platform's price ceilings bound it.
+- The same limit applies when GhostRack changes its gateway prices.
+
+## SLA
+
+You choose an SLA of 99%, 99.9%, or 99.99% together with the prices
+(`sla_target_basis_points`, or the **Pricing** tab's form). Its downtime
+credits and payout holds are in the table under
+[SLA tiers](/providers/overview/#sla-tiers).
+
+An SLA change affects new rentals only. It does not change an existing
+customer's guarantee.
+
+The tiers were named 98%, 99.5%, and 99.9% until 2026-10-20, with the same
+credits and holds; every host and rental kept its tier under the new name.
+Files and scripts of before still work: 9500 and 9800 are taken as 99%,
+and 9950 as 99.9%. 9900 and 9990 are tiers today and are taken as they are,
+so a file that still says 9990 for the old 99.9% now gets 99.9%, with its
+5× credit.
+
+### What the uptime is measured to
+
+Your host's agent sends a heartbeat every 30 seconds. By default, the outage
+worker waits until more than 120 seconds have passed since the last heartbeat
+to open an outage. It records the start as 30 seconds after that heartbeat and
+the end as the first heartbeat after detection. Time when the fault was the
+platform's own does not count.
+
+At 99.99%, 30 days allow about 4.3 minutes of downtime, under nine
+heartbeats. At 99.9% they allow about 43 minutes, and at 99% about 7.2
+hours. The credits count every outage, within the target or beyond it.
+
+## Where to find it on the website
+
+The website's **Provider** pages have the tabs **Hosts** (`/provider`),
+**Incidents**, **Earnings**, **Payouts** and **IP pools**.
+
+- **Hosts** lists each host with its state (**Accepting** while it takes new
+  rentals), **Type** (cloud or home), location, **VMs** (its rentals), CPU
+  model, installed RAM, rentable disk, its SLA, **Traffic** per TB and
+  **Price** per month. **Price** estimates the host's combined base compute
+  earnings at published profile rates. It assigns the host's threads to
+  the highest earnings per thread first, within each profile's CPU and
+  rentable disk limits. A host that takes no new rentals shows it in its
+  state badge.
+- Retired hosts show on **Show retired**.
+- Opening a host there leads to its **Pricing** tab.
+- For a cloud host, you add its addresses under **Provider** › **IP pools**
+  and each address needs to pass its check
+  ([Registering public addresses](/providers/cloud-mode/#registering-public-addresses)).

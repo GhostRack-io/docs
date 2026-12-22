@@ -1,0 +1,62 @@
+---
+title: Amp orbs
+description: Connect an Amp provider and run its orbs on GhostRack.
+---
+
+1. In Amp, open **Settings → Orbs**. Choose **Add Provider** in your personal settings, or **Add Orb Provider** in your workspace settings. Name the provider and copy its token when Amp shows it. Amp shows it once
+2. Sign in to GhostRack and open **Apps → Amp orbs**. Paste the **Amp provider token**, choose a **Default size** and click **Connect**. You can also choose **Locations** and **Trusted providers** here, or later in their cards
+
+Wait for the connection to show **Connected**. Use **Refresh** while it is waiting. If the connection shows **Error**, read the provider's message on the GhostRack page. For an individual thread that fails to start, open its setup log in Amp.
+
+## Start a thread
+
+In Amp's new thread composer, choose **Orb**, open the type menu and select your provider under **Self-Hosted**. If the provider offers orb types, choose one or keep its default. Submit your prompt to start the orb. [Amp's self-hosted orb guide](https://ampcode.com/docs/orbs/self-hosted#start-your-first-thread) has more details about the composer and CLI.
+
+## Choose sizes and limits
+
+After connecting, edit **Size and limits**, **Locations**, **Trusted providers** and **Orb types** in their cards. Each card has its own **Save**. A GhostRack size sets the minimum [CPU score](/reference/cpu-score/), RAM and disk for a new orb.
+
+| Size | Minimum CPU score | RAM | Disk |
+| --- | ---: | ---: | ---: |
+| `1k-2g-10` | 1,000 | 2 GiB | 10 GiB |
+| `1k-4g-20` | 1,000 | 4 GiB | 20 GiB |
+| `2k-4g-20` | 2,000 | 4 GiB | 20 GiB |
+| `2k-8g-40` | 2,000 | 8 GiB | 40 GiB |
+| `4k-8g-40` (default) | 4,000 | 8 GiB | 40 GiB |
+| `4k-16g-80` | 4,000 | 16 GiB | 80 GiB |
+| `8k-16g-80` | 8,000 | 16 GiB | 80 GiB |
+| `8k-32g-160` | 8,000 | 32 GiB | 160 GiB |
+| `12k-24g-120` | 12,000 | 24 GiB | 120 GiB |
+| `12k-48g-240` | 12,000 | 48 GiB | 240 GiB |
+| `16k-32g-160` | 16,000 | 32 GiB | 160 GiB |
+| `16k-64g-320` | 16,000 | 64 GiB | 320 GiB |
+
+For each Amp type you want to size separately, add a row under **Orb types**. Enter the exact type name from Amp and choose a GhostRack size. For example, an Amp type called `small` can use `2k-4g-20`. Types without a mapping use your **Default size**.
+
+**Maximum orbs** includes paused orbs. **Maximum running** limits how many orbs can start or run at once. Lowering a limit affects future starts and leaves existing orbs alone.
+
+## Choose locations
+
+Leave **Locations** empty to use the cheapest available offering that fits your orb's size. To restrict new orbs, select up to eight locations in the **Locations** card. GhostRack chooses the cheapest eligible offering among your selections. If none has room, the orb fails to start.
+
+To use a different list for an Amp type, add or edit its row under **Orb types** and open **Locations**. Clear the row's selections to use the connection's default locations again. Use **Default size** in the row to set locations without choosing a separate size.
+
+If your available balance falls short of the cost to start a new orb, including its balance hold, GhostRack looks for trial-enabled hosts within your selected locations and trusted providers. A paused orb resumes where it was running, with its files. A resume funded by trial credit requires that host to be trial-enabled.
+
+Warsaw is geographically closer to the central US than Bangkok. Amp says its primary infrastructure is in the US. [Amp Security Reference](https://ampcode.com/security#infrastructure--service-providers)
+
+## Choose trusted providers
+
+Use **Trusted providers** to limit which providers can run your new orbs. Leave the list empty to use any provider. Changes apply to new orbs. A paused orb resumes on its host.
+
+## Charges and deletion
+
+GhostRack passes through each orb's actual rental costs. Each orb also locks a [balance hold](/reference/glossary/#balance-hold) from your balance, or from your trial credit until your account adds funds, as an instance does. It is released when the orb is deleted. Running orbs accrue resource usage charges, including traffic. Paused orbs keep their files and continue to accrue the rental's base charge. The **Orbs** panel shows each orb's cost, metered traffic and your spending this month. In **Billing → Charges and credits**, select **Apps** to see Amp usage grouped by period, with trial-credit payments counted separately.
+
+To remove an orb and its disk, choose **Delete** beside it in GhostRack. Archiving the Amp thread pauses its orb. GhostRack also deletes orbs that stay paused for three days under the default retention setting.
+
+**Disconnect** stops the provider from receiving new work through GhostRack. Existing orbs remain in the list and can still incur charges until deleted. GhostRack asks for your `account.seed` file when you delete an orb or disconnect the provider.
+
+## Supported environments
+
+GhostRack supports headless Amp threads, including [Terminal and portals](https://ampcode.com/docs/orbs/portals). Pausing keeps the files and installed software on disk and stops running processes. Desktop sessions and project snapshots are currently unsupported. New threads run the project's setup.

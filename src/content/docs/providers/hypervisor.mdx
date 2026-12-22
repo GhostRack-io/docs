@@ -1,0 +1,905 @@
+---
+title: Setting up a host
+description: Install, configure, enroll and run a GhostRack KVM host, from the first command to opening it for rentals.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+This page sets up one physical Linux server as a provider host, with the
+steps that home and cloud hosts share. [Becoming a provider](/providers/overview/)
+says what a host needs and which mode to choose. Every setting of
+`hypervisor.toml` is listed in
+[Hypervisor configuration](/reference/hypervisor-config/).
+
+## The checklist
+
+<Steps>
+
+1. **Confirming that KVM is available** ([Requirements](#requirements))
+2. **Preparing storage**, a thin pool being made by hand
+   ([Preparing storage](#preparing-storage))
+3. **Installing and enrolling with one command**, creating the enrollment
+   token at this step
+   ([Installing and enrolling with one command](#installing-and-enrolling-with-one-command))
+4. **Setting what the host earns** ([Pricing and SLA](/providers/pricing/))
+5. **Cloud host: registering its public addresses**
+   ([Registering public addresses](/providers/cloud-mode/#registering-public-addresses))
+6. **Cloud host: making the checks that need no rental**, while it is still
+   paused ([Checking a new host](/providers/operations/#cloud-host))
+7. **Resuming new rentals**
+   ([Controlling rental admission](/providers/operations/#controlling-rental-admission))
+
+</Steps>
+
+Automation, and anyone who prefers each step on its own, can run step 3's
+parts by hand instead ([Setting up by hand](#setting-up-by-hand)).
+
+## Requirements
+
+The requirements are listed under
+[Requirements at a glance](/providers/overview/#requirements-at-a-glance).
+Before continuing, you can confirm that KVM is available:
+
+```sh
+test -c /dev/kvm && echo 'KVM is available'
+```
+
+Choose and configure the host's NUMA topology in firmware before enrolling.
+On multi-socket hosts, we recommend disabling **Node Interleaving** (memory
+interleaving across NUMA nodes) so Linux can see each node and GhostRack can
+keep a rental's CPUs and RAM local. Changing the topology later can leave the
+enrolled nodes short of CPU or RAM. See
+[The capacity check at every start](/providers/operations/#the-capacity-check-at-every-start).
+
+If your disks are behind a hardware RAID controller, install the
+[controller's management tool](/providers/operations/#hardware-raid)
+before enrolling so the agent can read the array state.
+
+## Choosing a network mode
+
+You choose [home mode](/providers/home-mode/) or
+[cloud mode](/providers/cloud-mode/) before enrolling the host. The two are
+compared under
+[Home host or cloud host](/providers/overview/#home-host-or-cloud-host).
+
+## Installing and enrolling with one command
+
+With an enrollment token from `ghost account get-host-enrollment-token`
+([The enrollment token](#the-enrollment-token)), one command does the
+server's part:
+
+```sh
+curl -fsSL https://api.ghostrack.io/install/hypervisor.sh | sudo sh -s -- --token TOKEN
+```
+
+**Provider** › **Add a host** builds this command with the token, the host
+type, the location and the host name filled in.
+
+It runs four steps, each of which this page describes on its own:
+
+1. it installs the agent, or finds the installed one current
+   ([Installing the agent](#installing-the-agent));
+2. `ghostrack-hypervisor setup` writes the configuration
+   ([Creating the configuration](#creating-the-configuration));
+3. `ghostrack-hypervisor enroll` checks and enrolls the host with the token
+   ([Enrolling once](#enrolling-once));
+4. `systemctl enable --now ghostrack-hypervisor` starts the agent
+   ([Running with systemd](#running-with-systemd)).
+
+Setup asks its questions on the terminal. Its flags, such as `--mode`,
+`--location` and `--label`, can follow the token, each answering its
+question ([Writing it with setup](/reference/hypervisor-config/#writing-it-with-setup));
+without a terminal setup asks nothing, and then needs `--mode` and
+`--location`. A host that sells several kinds of disk gives `--root-pool`
+once for each, with its `--root-storage-per-cpu` in the same order; the
+first pool holds the host's state.
+
+Running the same command again resumes where it stopped: a step that is
+done is skipped, and on an enrolled host the token is not used. A token
+that expired or was used needs a new one.
+
+:::note
+The token shows in the host's process list while the command runs, and
+stays in the shell's history and in sudo's log. A run that enrolls the host
+uses it up; one that stops before enrolling leaves it valid until it
+expires, three hours after it was created by default.
+:::
+
+## Installing the agent
+
+To install the agent only:
+
+```sh
+curl -fsSL https://api.ghostrack.io/install/hypervisor.sh | sudo sh
+```
+
+The agent is one binary, `ghostrack-hypervisor`, built on Ubuntu 22.04 against
+its glibc 2.35, so it runs on every supported distribution. It is published
+on a signed release channel, and this one command installs it together with
+its dependency installer and systemd unit.
+
+- The script downloads the channel's manifest and accepts it only if its
+  Ed25519 signature matches the release public key embedded in the script
+  (checked with OpenSSL 3, or with `python3` where the OpenSSL is older).
+- It then downloads the release archive and accepts it only if its SHA-256
+  matches the signed manifest.
+- Only then does it run the dependency installer and put
+  `ghostrack-hypervisor` in `/usr/local/sbin`, the dependency installer beside
+  it as `ghostrack-install-hypervisor-deps`, and the unit in
+  `/usr/local/lib/systemd/system`.
+
+The website's **Provider** page (`/provider`) and its **Add a host** page
+(`/provider/hosts/new`) show the same command, with the requirements listed
+apart (**CPU**: x86-64 with hardware virtualization; **System**: Ubuntu
+22.04, 24.04 or 26.04, Debian 12 or 13, or AlmaLinux 10). The script does the signature
+check itself; the website no longer shows the release key or manifest.
+
+The stock kernels of these systems all load the platform's firewall rules.
+Enrollment checks that the host's kernel does, with every form of the rules
+and nothing committed, and refuses a kernel that lacks a feature they use
+with the kernel's own message; the agent checks again at each start, and a
+host whose kernel refuses them takes no new rentals.
+
+Updating the agent later is under
+[Updating the agent](/providers/operations/#updating-the-agent).
+
+### Checking the dependencies
+
+```sh
+sudo ghostrack-install-hypervisor-deps --check
+```
+
+The installer accepts only the distributions listed in the requirements, on
+amd64.
+
+- It enables KVM/libvirt and installs the disk, image, and networking tools
+  used by the agent, including `smartmontools` for disk health.
+- It creates the state directories under `/var/lib/ghostrack`.
+- `--check` verifies an existing installation without changing the host.
+- The installer does not repartition disks, create storage pools, or change
+  the management uplink.
+
+On AlmaLinux 10 the installer uses BaseOS and AppStream packages and enables
+the modular libvirt daemons through local sockets. Start with stock
+AlmaLinux and enforcing SELinux. A host already running monolithic libvirt
+needs a planned migration before installation.
+
+### A tmpfs `/tmp`
+
+The installer makes one change to the system beside its packages. To make it
+by hand, run:
+
+```sh
+sudo mount -o remount,size=1G /tmp
+sudo systemctl mask tmp.mount
+```
+
+Debian 13 and Ubuntu 26.04 mount `/tmp` as a tmpfs that may grow to half of
+the RAM. What is written to a tmpfs is held in memory, the memory your host
+sells to its guests. Whatever filled `/tmp` would take it from them, up to
+the host running out of memory.
+
+- The installer therefore caps a tmpfs `/tmp` of more than 1 GiB at 1 GiB and
+  masks `tmp.mount`, so that `/tmp` is on the root filesystem from the next
+  boot, and says so.
+- `--check` reports a larger tmpfs `/tmp` without changing it, and GhostRack
+  does not accept the enrollment of a host that has one.
+- A `/tmp` on disk, or a tmpfs of 1 GiB or less, is left as it is.
+
+### CET shadow stacks
+
+GhostRack keeps CET shadow stacks, a CPU feature, from every guest. Where
+the host needs a kernel parameter for that, the dependency installer asks you
+on the terminal, also under `curl | sh`, whether to add it to GRUB's
+configuration, and `--check` only reports. The enrollment asks too. To do it
+yourself, run:
+
+```sh
+sudo ghostrack-hypervisor shadow-stacks
+sudo ghostrack-hypervisor shadow-stacks --add-boot-parameter
+```
+
+- A guest gets shadow stacks where the host's Linux, 6.18 or later,
+  virtualizes them for a CPU that has them.
+- The agent turns them off in every guest's CPU where the host's libvirt and
+  QEMU know them by name.
+- Elsewhere only the kernel parameter `clearcpuid=519` keeps them off, from
+  the host's next boot. The dependency installer says which in its `cpu`
+  line.
+
+What the commands answer, and what the parameter does, is under
+[CET shadow stacks](/reference/hypervisor-config/#cet-shadow-stacks).
+
+### Hibernation
+
+Enrollment needs hibernation off, so a renter builder's encryption key never
+reaches a hibernation image, and so the restart that turns it off happens
+before the host carries rentals. The dependency installer asks you on the
+terminal whether to add the kernel parameter `nohibernate` to GRUB's
+configuration, and `--check` only reports. The enrollment asks too, at a
+terminal outside the installer. To do it yourself, run:
+
+```sh
+sudo ghostrack-hypervisor hibernation
+sudo ghostrack-hypervisor hibernation --add-boot-parameter
+```
+
+- The parameter takes effect when the host starts again, which you can
+  schedule like any reboot
+- An enrollment on a host that still hibernates stops before it uses the
+  token, and you run the same command again after the host has started
+
+What the commands answer is under
+[Hibernation](/reference/hypervisor-config/#hibernation).
+
+### Turning off unattended upgrades
+
+On AlmaLinux, setup can turn off `dnf-automatic-install.timer` and, when
+`[commands] apply_updates` is enabled in `/etc/dnf/automatic.conf`,
+`dnf-automatic.timer`. Download-only and notification timers stay enabled
+if configured.
+
+Ubuntu's images, and some providers' Debian images, install
+`unattended-upgrades` and run it daily. An upgrade may restart libvirt,
+replace QEMU's libraries under running guests or leave a new kernel waiting
+for a reboot, on its own at any hour. The dependency installer warns in its
+`upgrades` line where it runs, when installing and with `--check`, and
+changes nothing about it, because the host is yours to run.
+
+<Steps>
+
+1. To keep the package lists fresh but the upgrade off, set
+   `/etc/apt/apt.conf.d/20auto-upgrades` to:
+
+   ```text
+   APT::Periodic::Update-Package-Lists "1";
+   APT::Periodic::Unattended-Upgrade "0";
+   ```
+
+2. To stop the timer, and to answer the package's debconf question so that a
+   reconfiguration does not switch it back on, run:
+
+   ```sh
+   sudo systemctl disable --now apt-daily-upgrade.timer
+   echo 'unattended-upgrades unattended-upgrades/enable_auto_updates boolean false' | sudo debconf-set-selections
+   ```
+
+</Steps>
+
+Applying updates yourself is described under
+[Applying system updates](/providers/operations/#applying-system-updates).
+
+## Preparing storage
+
+<Steps>
+
+1. You choose a [layout](#storage-layouts) for each pool, thin LVM or
+   preallocated file storage, on a separate filesystem for guest storage
+   where possible.
+
+2. For a thin-LVM pool, LVM zeroing needs to be enabled before enrollment.
+   To check it, and to enable it if needed, run:
+
+   ```sh
+   lvs -o segtype,zero VG/POOL
+   lvchange --zero y VG/POOL
+   ```
+
+3. For a file-backed pool, you create its directory on the pool's own
+   filesystem, here one mounted at `/srv/ghostrack-root`:
+
+   ```sh
+   sudo install -d -m 0711 /srv/ghostrack-root/root-images
+   ```
+
+4. You add each pool to `hypervisor.toml`. File-backed pools name their
+   directory:
+
+   ```toml
+   [[file_storage_pools]]
+   external_id = "root-images"
+   kind = "root"
+   directory = "/srv/ghostrack-root/root-images"
+
+   [[file_storage_pools]]
+   external_id = "backups"
+   kind = "backup"
+   directory = "/srv/ghostrack-backups"
+   ```
+
+   A thin-LVM pool is named by its volume group and thin pool, here as the
+   root pool in place of the file-backed one above:
+
+   ```toml
+   [[lvm_storage_pools]]
+   external_id = "vg0/guest-root"
+   kind = "root"
+   ```
+
+</Steps>
+
+It is best not to advertise more usable capacity than the host can provide.
+Adding a backup pool to a host that is already enrolled is under
+[Adding a backup pool to an enrolled host](/providers/operations/#adding-a-backup-pool-to-an-enrolled-host).
+
+### Storage layouts
+
+GhostRack supports two guest root-storage layouts.
+
+**Thin LVM** identifies a pool as `volume_group/thin_pool`.
+
+- The pool needs to be sized so that the guest disks you mean to rent out and
+  operational headroom fit on physical storage. Each root pool is judged by
+  the room it has, and a size larger than its room is not offered.
+- Two root pools do not share a volume group.
+- Its metadata needs room for a thin volume for each VM the host can hold,
+  eight for each logical CPU it sells, and a few of the host's own: enrollment
+  works the need out with `thin_metadata_size` and says how much is missing.
+- The configured thin pool needs to be dedicated to GhostRack and have LVM
+  zeroing enabled.
+
+**Preallocated file storage** places fallocate-reserved guest images in a
+dedicated filesystem.
+
+- Its directory is created, and added to the configuration, before the agent
+  starts.
+- Every configured file pool needs a distinct filesystem, so capacity cannot
+  be counted twice.
+- A root file pool holds a marker file, `.ghostrack-pool.json`, that the agent
+  writes: a pool without it counts as missing, as its drive is not mounted.
+- A file-backed backup pool needs a filesystem of its own. When its directory
+  is on the host's root filesystem or on another pool's filesystem, the agent
+  takes it for a pool whose drive is not mounted (see
+  [A missing backup pool](/providers/operations/#a-missing-backup-pool)).
+
+### Pool kinds
+
+Each pool has a kind:
+
+- A **root** pool holds the guests' root disks, one for each
+  [capacity profile](/providers/operations/#add-a-capacity-profile) of the
+  host, which has one when it is enrolled. Only the primary profile's pool
+  holds the host's state and, on a cloud host, the router VM. Every root pool
+  keeps the room for them, so that the primary can
+  [move](/providers/operations/#move-the-primary-pool): the state's room, and
+  on a cloud host the router's 3 GiB (two 1 GiB root slots and a 1 GiB state
+  disk) and the address check's 1 GiB. Every root pool also holds 32 GiB of
+  scratch space for the backups of running guests: two scratches of 16 GiB,
+  `ghs-slot-0` and `ghs-slot-1`, where the blocks a guest overwrites during
+  its backup are kept.
+- A **backup** pool holds the encrypted artifacts of local backups, each
+  about the size of the guest's root disk at most. Backup pools can use thin
+  LVM or file storage.
+
+### The root pool's backup scratch
+
+Each root pool needs the 32 GiB of scratch space beside the root storage its
+capacity profile offers and the room kept for the router's volumes and the
+host's state.
+Enrollment checks that, and GhostRack does not accept a host whose root pool
+is too small, so that a running guest can be backed up whatever you have
+rented out.
+
+- The agent makes the two scratches when it starts: in a file-backed root
+  pool two files with all of their 16 GiB allocated, which it attaches as loop
+  devices, and in a thin-LVM root pool two thin volumes with all of their
+  blocks provisioned.
+- They stay for the next backup, are no part of what the pool offers, and do
+  not count toward the five percent of the root pool that has to stay free.
+- The size of a scratch and their number are the same on every host and no
+  setting of yours, so a renter does not need to know the host to know what
+  a backup does.
+
+A host makes two backups or restores at a time, of running guests or stopped
+ones, and further ones wait in the queue until one of the two is done.
+
+A guest that overwrites more than 16 GiB of its disk while it is backed up
+fills its scratch. QEMU then pauses the guest, the backup reads the rest of
+the disk, and the agent resumes the guest when the backup ends. The guest's
+writes are not lost, and it sees no error. A stopped guest is read without a
+scratch.
+
+### Backup pools
+
+A hosted backup needs no pool of its own. A local backup uses a backup
+pool or a [backup store](#backup-stores). Give the largest backup pool a little more than the largest root disk
+you offer, and more to keep several backups. A stored local backup keeps its
+room until it is deleted. GhostRack does not accept these backup requests, and
+answers each with the code shown:
+
+| Answer | When |
+| --- | --- |
+| `local_backups_unavailable` | A local backup on a host without available backup storage |
+| `backup_too_large_for_host` | A local backup whose artifact no backup pool could hold even when empty |
+| `backup_storage_busy` | A local backup that fits only once other backups leave |
+| `backup_pool_unavailable` | A restore of a local backup, or a new instance from one, whose backup pool the host is missing (see [A missing backup pool](/providers/operations/#a-missing-backup-pool)) |
+
+Current agents fetch the data key for each new local backup from GhostRack
+when a backup step needs it. The key stays in memory, so the backup and its
+data key are kept on separate machines. Existing local backups keep the key
+they were created with.
+
+Each offering in the catalog shows renters, as `backup_limits`, which backups
+of its root every host behind it has room for when nothing else holds its
+backup pools.
+
+A backup pool on hard disks works on one local backup or restore at a time:
+two at once would make the disks' heads seek between them, and both would
+run far slower than one after the other. The agent tells from the disks
+below the pool, through LVM, software RAID and partitions, whether any of
+them rotates, and the host's page shows such a pool as *On hard disks*.
+Hosted backups keep nothing in a backup pool, and a pool on SSD or NVMe
+works on two at a time, as the host does.
+
+### Backup stores
+
+Your hosts can share a backup store on an SFTP storage box or in an
+S3-compatible bucket. A host uses its own backup pool first, then its store if the
+backup fits. Store backups are local backups to renters and can be
+restored on any attached host with access to the store. GhostRack keeps
+the data key for each encrypted backup. Store credentials stay on the
+hosts.
+
+See [the configuration reference](/reference/hypervisor-config/#backup-stores)
+and [adding a backup store](/providers/operations/#adding-a-backup-store).
+
+## Setting up by hand
+
+The one command's steps can also run one at a time, as automation and
+experts may prefer:
+
+<Steps>
+
+1. **Installing the agent** ([Installing the agent](#installing-the-agent))
+2. **Creating the configuration**, then adding the settings of
+   [home mode](/providers/home-mode/#configuring-home-mode) or
+   [cloud mode](/providers/cloud-mode/#configuring-cloud-mode)
+   ([Creating the configuration](#creating-the-configuration))
+3. **Enrolling the host**, creating its enrollment token at this step
+   ([Enrolling once](#enrolling-once))
+4. **Enabling the systemd service** ([Running with systemd](#running-with-systemd))
+
+</Steps>
+
+To find a fault, see [Testing in the foreground](#testing-in-the-foreground).
+
+## Creating the configuration
+
+`sudo ghostrack-hypervisor setup` writes `/etc/ghostrack/hypervisor.toml` for
+you: it asks each setting with what it detected or worked out as the
+default, and runs `check` on the file at the end. Every answer is also a
+flag, `--non-interactive` asks nothing, `--force` replaces an existing file
+(never an enrolled host's), and exit status 3 means the file is written but
+`check` failed. The flags are listed under
+[Writing it with setup](/reference/hypervisor-config/#writing-it-with-setup).
+A host with several root pools, each a capacity profile, names them by
+repeating `--root-pool`, or answers setup's question for another one.
+
+### Writing it by hand
+
+<Steps>
+
+1. To create a private directory for the configuration, run:
+
+   ```sh
+   sudo install -d -m 0700 /etc/ghostrack
+   ```
+
+2. You start `/etc/ghostrack/hypervisor.toml` with the following shared
+   settings and the storage pools above:
+
+   ```toml
+   backend_url = "https://api.ghostrack.io"
+   host_label = "my-host"
+   location = "sgp"
+
+   cpu_core_limit_per_numa_node = 0
+   memory_bytes_per_cpu_core = "4G"
+   root_storage_bytes_per_cpu_core = "64G"
+   allowed_numa_nodes = [0]
+
+   libvirt_uri = "qemu:///system"
+   cloud_uplink = "auto"
+   dns_servers = ["8.8.8.8", "1.1.1.1"]
+   ```
+
+3. You add the mode-specific settings from
+   [home mode](/providers/home-mode/#configuring-home-mode) or
+   [cloud mode](/providers/cloud-mode/#configuring-cloud-mode).
+
+4. To protect the completed file, run:
+
+   ```sh
+   sudo chmod 600 /etc/ghostrack/hypervisor.toml
+   ```
+
+</Steps>
+
+### The host's state on the root pool's drive
+
+The agent keeps what GhostRack cannot give a host again: its identity and
+keys (`state.json`), the job journal, the readings it has not sent yet, each
+rental's files (its definition, seed and console log) and the container
+kernels. It keeps them on the root pool's drive, so the system drive can be
+replaced: the host comes back with its own identity and rentals (see
+[Recovering from a lost system drive](#recovering-from-a-lost-system-drive)).
+The root pool's drive is the one to protect, with RAID1 for example.
+
+The configuration names the root pool, and the agent finds the state
+directory from it. Enrollment makes it, before it asks for the token:
+
+- For a file-backed root pool, the state directory is `.ghostrack` in the
+  pool's directory, and `/var/lib/ghostrack` a link to it.
+- For a thin-LVM root pool `VG/POOL`, it is a thin volume of that pool,
+  `VG/ghostrack-state`, with an ext4 that a mount unit of its own mounts at
+  `/var/lib/ghostrack`. A drop-in in
+  `/etc/systemd/system/ghostrack-hypervisor.service.d/` has the agent start
+  only once it is mounted, and both stay through reboots and agent updates.
+- So every path on these pages stays the same. A pool directory inside
+  `/var/lib/ghostrack` is refused.
+
+The image and container caches are in `cache_directory`,
+`/var/cache/ghostrack` on the system drive by default, since they are
+downloaded again; so is the layers disk a container's
+creation unpacks its image from, as large as the image. The agent does not
+start when the state directory is not on the root pool, as when the pool's
+drive is not mounted.
+
+The root pool keeps room for the state beside what it offers: 1 GiB, and
+9 MiB for each rental the capacity profile allows, room for a container's
+two logs and its small files.
+
+A host enrolled while its state was on the system drive, in
+`/var/lib/ghostrack` or `/var/lib/gigahost` there, keeps it there until
+`sudo ghostrack-hypervisor migrate-state` moves it, with the agent stopped
+and the rentals running. The agent of this release does not start on such a
+host before the move.
+
+### Location
+
+Both home and cloud hosts need a `location`. You choose a stable slug from
+`ghost catalog locations`. Each location also carries country and
+continent codes for catalog filtering.
+
+### CPUs, RAM and disk
+
+`cpu_core_limit_per_numa_node`, `memory_bytes_per_cpu_core`,
+`root_storage_bytes_per_cpu_core` and `allowed_numa_nodes` set the host's
+saleable capacity.
+
+- A CPU limit of `0` auto-detects the smallest logical-CPU count among the
+  listed NUMA nodes; a nonzero value sets a lower manual limit independently
+  on every listed node. How `0` is read after enrollment is under
+  [`cpu_core_limit_per_numa_node`](/reference/hypervisor-config/#capacity).
+- A node holds as many VMs as their CPU shares allow, up to eight for each
+  logical CPU; nothing else limits their number.
+- `root_storage_bytes_per_cpu_core` is the primary profile's disk. With
+  [several capacity profiles](/providers/operations/#add-a-capacity-profile)
+  each root pool has a `[[capacity_profiles]]` table with its own, and the
+  flat setting is left out.
+- RAM and root storage use binary `K`, `M`, or `G` suffixes and describe
+  saleable capacity per hardware thread, from which every size is derived.
+  A size may have decimals, such as `1.6G`. One that is no whole number of KiB is rounded down to one, so
+  `1.6G` is 1,677,721 KiB, and enrollment shows what it resolved to.
+
+The sizes these settings give your host, and the platform's minimums, are
+under [Sizes](/providers/pricing/#sizes).
+
+### How much RAM the host needs
+
+A VM's own overhead is counted in its RAM. 64 MiB of each size's RAM is the
+VM's, for QEMU and its devices, and the guest gets the rest. A VM of 4 GiB
+boots with 4 GiB less 64 MiB.
+
+- Beside its guests' RAM, every listed node keeps 0.5 % of it for the VMs'
+  overhead that grows with their memory, such as page tables.
+- What the node has beyond that is your host's, for its own services, the
+  router VM of a cloud host and its page cache.
+- Over all its nodes with CPUs, the RAM beyond the guests' holds a 32nd of
+  the host's RAM, at most 4 GiB, for the host and 512 MiB. A cloud host's
+  also holds 256 MiB for the container that checks its addresses and the
+  router VM's RAM (a 64th of the host's RAM, 1 GiB to 16 GiB). Enrollment
+  and a capacity raise check it.
+- With 4 GiB for a hardware thread and a limit of 16, a node sells 64 GiB to
+  guests and needs 64.3 GiB of `MemTotal` for them.
+- Enrollment needs that and a margin of 512 MiB besides on every listed node.
+
+### What stays as enrolled
+
+The enrollment command verifies the selected nodes, guest memory plus VM
+overhead and the margin in each node's `MemTotal`, and configured root pools
+before registering the host.
+
+- You can change the capacity later in place (see
+  [Change a host's capacity](/providers/operations/#change-a-hosts-capacity)).
+- The mode and the location stay as enrolled for that host identity. To
+  change one of them, you drain and retire the host and enroll a new
+  identity.
+
+Identically configured hosts with matching CPU, location, price, and SLA
+appear as one catalog group. GhostRack chooses a physical host when a renter
+creates an instance.
+
+## Enrolling once
+
+<Steps>
+
+1. After you complete the [home-mode](/providers/home-mode/) or
+   [cloud-mode](/providers/cloud-mode/) configuration, you create an
+   enrollment token on the machine where you use [`ghost`](/reference/cli/):
+
+   ```sh
+   ghost account get-host-enrollment-token --label "my-host"
+   ```
+
+   The command prints the `token` and when it expires (`expires_at`). The
+   website creates one too: **Provider** › **Add a host**
+   (`/provider/hosts/new`) shows it once, inside the setup command for the
+   server.
+
+2. To enroll the host, run the command below and paste the `token` value
+   when it asks. The token is read like a password, without echo:
+
+   ```sh
+   sudo ghostrack-hypervisor enroll
+   ```
+
+</Steps>
+
+A newly enrolled host starts paused; see
+[Controlling rental admission](/providers/operations/#controlling-rental-admission).
+
+### What the command shows
+
+While it runs, the command shows every step on the terminal as it happens,
+each with how long it took:
+
+- the host checks;
+- an `nftables` step that checks the kernel loads the platform's firewall
+  rules;
+- on a home host, a `wireguard` step that installs a key on a throwaway
+  tunnel;
+- the smoke-test image download with its size and speed;
+- each smoke-test VM as it is created, booted, and removed again;
+- each smoke-test container instance the same way;
+- the registration;
+- the network tests.
+
+A step that fails says what it was doing, and a failure before registration
+leaves the token unused. A non-empty `NO_COLOR` turns the colors off, and
+output that is not a terminal, such as a log file, gets one plain line per
+step instead of a live line.
+
+If the `wireguard` step fails, `journalctl -k | grep -i denied` shows
+whether AppArmor or SELinux denied `/usr/bin/wg`. The running agent also
+logs an error at start when the check fails later, such as after an upgrade.
+
+### The host-creation charge
+
+Successful first enrollment posts the configured non-refundable
+host-creation charge, currently $0.50. Reusing the same enrollment identity
+cannot post the charge twice. **Provider** › **Add a host** says before you
+enroll that the fee is billed, and **Billing** lists it as the host
+enrollment fee. The charge is paid from your available cash balance.
+If you have a current rental or backup, it must leave your
+[protected balance](/start/pricing/#the-protected-balance).
+
+### If enrollment fails
+
+A failure before the registration step leaves nothing enrolled and the token
+unused; the command says so, and after fixing the cause you can run the same
+command again. A refusal at the registration step reads
+`enrollment failed with` followed by the status and GhostRack's answer:
+
+| Answer | What it means |
+| --- | --- |
+| `unauthorized` | The token expired, was used by another host, or was revoked; a new token is needed |
+| `insufficient_balance` | The balance cannot pay the host-creation charge and any applicable [protected balance](/start/pricing/#the-protected-balance) |
+| `trial_limit` | A trial account enrolls no host until funds are added |
+| `limit_reached` | The account reached its number of host enrollments in 24 hours |
+| `invalid_request` | The request was refused, such as for a location that is not enabled for hosts; the message names the cause |
+
+`enrollment refused` means the agent's release is no longer served, and the
+message names the release to install. `refusing to overwrite existing agent
+state` means this machine is already enrolled.
+
+To see where a host stands, `sudo ghostrack-hypervisor enrollment-state`
+prints `enrolled`, `configured` or `unconfigured`, `sudo ghostrack-hypervisor
+check` checks the machine against its configuration, and `ghost provider
+hosts` lists your enrolled hosts. Once the agent runs,
+`sudo systemctl status ghostrack-hypervisor` and
+`sudo journalctl -u ghostrack-hypervisor` show it.
+
+### The enrollment token
+
+The command makes the state directory, then asks for the token, before its
+other checks, and reads it from standard input instead when that is a pipe. To read it from a file, pass
+`--token-file PATH`. The token is never a configuration setting or an
+argument of `enroll`, because other users of the host could read those; the
+[one command](#installing-and-enrolling-with-one-command) takes it as an
+argument of the script, on a new server that has no other users, and pipes
+it into `enroll`.
+
+:::caution
+The token is a secret. One host accepts it once, and it expires three hours
+after it is created by default (`expires_at` says when), so creating it when
+you are ready to enroll avoids an expired one.
+:::
+
+If enrollment is interrupted, running the same command with the same token
+again resumes it. The host keeps the same identity and is not enrolled twice.
+
+### The host identity
+
+Enrollment creates the host identity, `state.json`, in the state directory
+on the root pool's drive
+([The host's state on the root pool's drive](#the-hosts-state-on-the-root-pools-drive)). Copying it to a second running host, or
+reusing it as part of a machine image, would give two machines one identity,
+so both are best avoided.
+
+### What enrollment checks
+
+Before registering the host, the agent reads Linux CPU topology, NUMA memory,
+the usable capacity of every configured pool, and the root pool's
+Linux-visible physical devices and RAID levels. Of a hardware RAID controller
+it reads the logical disk Linux exposes and the array's level where that is
+told; see [Hardware RAID](/providers/operations/#hardware-raid).
+
+The agent then boots the smallest and largest Ubuntu 24.04 configuration on
+every selected NUMA node. A host whose sizes are all below the platform's VM
+minimums boots none.
+
+- Each pass needs to reach cloud-init readiness, and libvirt needs to report
+  the guest's virtio balloon statistics, which tell the agent that a new
+  guest's kernel has started.
+- The final pass also needs to accept a real key-only `root` SSH login using
+  a newly generated temporary key and link-local bridge addresses.
+- Every mode creates an isolated temporary bridge. Temporary domains,
+  volumes, bridges, addresses, and keys are removed before registration.
+
+It then boots the smallest and the largest container instance on every
+selected NUMA node, from a GhostRack stock image, until each reports that its
+process started. A host without `/dev/vhost-vsock`, `mkfs.ext4` or `prlimit`
+is not accepted.
+
+The agent tries to publish that inventory right after enrollment, and a
+network failure is kept for a retry when the persistent agent starts.
+Invalid CPU topology, undersized memory, a non-thin LVM target, disabled
+thin-pool zeroing, or overlapping file-pool filesystems make enrollment fail
+instead of advertising capacity the machine cannot provide.
+
+Enrollment starts real smoke VMs and does not accept a host unless QEMU runs
+as a non-root user without effective capabilities, has seccomp filtering, and
+has an enforcing libvirt AppArmor or SELinux policy.
+
+- On SELinux systems, both global enforcement and the QEMU domain type need
+  to be enforcing. Checking the loaded policy requires `seinfo`, provided by
+  `setools-console` on AlmaLinux and `setools` on Debian and Ubuntu.
+- The agent also does not accept remote libvirt TCP/TLS listeners or any
+  libvirt URI other than `qemu:///system`.
+
+Libvirt runs QEMU as an unprivileged account. The agent makes each VM state
+directory searchable but not listable by other users. Every ancestor of
+the state directory and each file-backed root-pool directory need to permit
+search access likewise (`chmod o+x PATH`), while disk and key files keep
+restrictive file permissions. Otherwise enrollment fails and names the exact
+inaccessible path.
+
+## Testing in the foreground
+
+Enrollment has already booted test VMs, so this is for finding a fault
+rather than a step of its own.
+
+<Steps>
+
+1. To test the agent once in the foreground, run:
+
+   ```sh
+   sudo ghostrack-hypervisor run
+   ```
+
+2. When the initial checks have completed, `Ctrl+C` stops it.
+
+3. Any reported KVM, libvirt, storage, network, or permission errors are
+   best resolved before enabling the service.
+
+</Steps>
+
+Every command reads `/etc/ghostrack/hypervisor.toml` unless `--config PATH`
+or the environment variable `GHOSTRACK_CONFIG_FILE` names another file.
+What every start of the agent checks is under
+[The capacity check at every start](/providers/operations/#the-capacity-check-at-every-start).
+
+## Running with systemd
+
+To enable and inspect the service, run:
+
+```sh
+sudo systemctl enable --now ghostrack-hypervisor
+sudo systemctl status ghostrack-hypervisor
+sudo journalctl -u ghostrack-hypervisor -f
+```
+
+The host then appears online in your provider account.
+
+The installer placed `ghostrack-hypervisor.service` in
+`/usr/local/lib/systemd/system`. It runs
+`/usr/local/sbin/ghostrack-hypervisor run --config /etc/ghostrack/hypervisor.toml`
+as root with a private `/tmp`, no new privileges, and the kernel-facing
+protections systemd offers, and restarts the agent five seconds after any
+exit.
+
+Local changes belong in a drop-in under
+`/etc/systemd/system/ghostrack-hypervisor.service.d/` rather than in the
+unit, since an update replaces the unit.
+
+## Opening the host for rentals
+
+The host is enrolled and running, and still paused. What remains:
+
+1. Setting what it earns: [Pricing and SLA](/providers/pricing/).
+2. On a cloud host, registering its addresses:
+   [Registering public addresses](/providers/cloud-mode/#registering-public-addresses).
+3. Opening it: the host's **Overview** tab lists its opening checks, and
+   **Open for rentals** opens it once every one passes
+   ([Controlling rental admission](/providers/operations/#controlling-rental-admission)).
+4. Making the checks with a small test VM:
+   [Checking a new host](/providers/operations/#checking-a-new-host).
+
+## Recovering from a lost system drive
+
+A host keeps its state on its root pool's drive
+([The host's state on the root pool's drive](#the-hosts-state-on-the-root-pools-drive)),
+so it comes back after its system drive is lost, with its own identity, and
+needs no new enrollment. GhostRack counts the time it was away as an outage, as for
+any host that goes offline.
+
+1. You install the operating system and the agent on a new system drive, as
+   in [Installing the agent](#installing-the-agent).
+2. You attach the root pool's drive. A file-backed pool's filesystem needs to
+   be mounted where it was before.
+3. This command brings the host back, with `--lvm` only for a thin-LVM root
+   pool:
+
+   ```sh
+   sudo ghostrack-hypervisor recover \
+     --state-directory /var/lib/ghostrack \
+     --lvm VG/ghostrack-state
+   ```
+
+   For a file-backed root pool, `--state-directory` names the `.ghostrack`
+   directory in the pool's directory.
+4. The agent can then start again:
+
+   ```sh
+   sudo systemctl enable --now ghostrack-hypervisor
+   ```
+
+The command mounts the state volume of a thin-LVM pool, restores
+`/etc/ghostrack/hypervisor.toml` from the copy the agent keeps in the state
+directory, checks that the configuration's root pool is the drive's, and
+points `/var/lib/ghostrack` at the state
+directory. It refuses a drive of
+another pool, and a configuration that differs from the kept copy unless
+you pass `--force` (the present one is kept beside it as
+`hypervisor.toml.before-recover`).
+
+When the agent starts, it defines each rental from the definition it kept
+and starts the ones that were running, as after a reboot. A new mainboard or
+other changed hardware is reported to GhostRack as a new inventory, as any
+change of the machine is.
+
+A host that cannot come back, its root pool's drive lost too, is declared
+lost; its surviving backup drives can still give its renters their local
+backups, as [Recovering local backups](/providers/operations/#recovering-local-backups)
+describes.
+
+## Raise a host's capacity
+
+Changing a host's capacity has moved to
+[Operating a host](/providers/operations/#change-a-hosts-capacity).
+
+## Retiring or re-enrolling an empty host
+
+Retiring or re-enrolling an empty host has moved to
+[Operating a host](/providers/operations/#retiring-or-re-enrolling-an-empty-host).

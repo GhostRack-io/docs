@@ -1,0 +1,217 @@
+---
+title: 'Quick start: your first instance'
+description: From nothing to an SSH session on a GhostRack instance, in the browser or with the ghost command-line client.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Welcome to GhostRack. This page goes from nothing to an SSH session on your
+first [instance](/reference/glossary/#instance), in the browser, or with the
+`ghost` command-line client on an x86-64 Linux machine. Each step links to the
+page that explains it in full.
+
+The GhostRack desktop app, for Windows, macOS and Linux, holds your account
+and an MMX wallet, with `ghost` built in. Its installers are on
+[GitHub Releases](https://github.com/GhostRack-io/desktop-app/releases/latest).
+
+## In the browser
+
+The website needs nothing installed: it makes your account key, activates the
+account and rents the instance.
+
+<Steps>
+
+1. **Creating your account**
+
+   The **Create an account** page (`/account/new`) makes your
+   [account key](/reference/glossary/#account-key) in the browser. Keeping
+   the `account.seed` it downloads keeps the account: GhostRack cannot
+   reconstruct the key, and whoever holds it controls the account. The same
+   file works with `ghost` later, which `ghost key import` puts in place.
+   [Creating your account key](/accounts/#creating-your-account-key)
+
+2. **Activating it**
+
+   **Sign up with GitHub** makes the account, with the trial credit while
+   trials are open and your GitHub account qualifies; or an MMX deposit to the
+   address the page shows, with your deposit memo, activates the account once
+   it is confirmed. Either way, the page logs you in when the account is made.
+   [Activating in the browser](/accounts/#activating-in-the-browser)
+
+3. **Renting an instance**
+
+   The **Capacity** page lists the offerings. An offering's page rents it
+   with an image and your SSH public key, and the instance's page shows its
+   address once it runs.
+   [Finding and renting an instance](/using/rent/)
+
+4. **Connecting**
+
+   ```sh
+   ssh root@ADDRESS
+   ```
+
+   Log in as `root`. For an instance with a Shared IP, the instance's page
+   shows the SSH command to use instead, such as
+   `ssh -p 1020 root@203.0.113.7`.
+   [Connect with SSH](/using/networking/#connecting-with-ssh)
+
+5. **Logging in again later**
+
+   **Continue with account key**, on the **Log in** page, takes the
+   `account.seed` file.
+   [Logging in with the account key](/accounts/#logging-in-with-the-account-key)
+
+</Steps>
+
+## With ghost
+
+<Steps>
+
+1. **Installing `ghost`**
+
+   ```sh
+   curl -fsSL https://api.ghostrack.io/install/ghost.sh | sh
+   ghost --version
+   ```
+
+   `ghost --version` prints the installed release. The script needs `curl`,
+   `jq`, and `openssl`. It installs `ghost` as `~/.local/bin/ghost` and tells
+   you if `~/.local/bin` is not on your `PATH`. The script runs on x86-64
+   Linux only; for macOS and Windows, `ghost` is
+   [a download from GitHub](/reference/cli/#on-macos-and-windows).
+   [Install](/reference/cli/#installing-ghost)
+
+2. **Creating your account key**
+
+   ```sh
+   ghost key generate
+   ghost key inspect
+   ```
+
+   The [account key](/reference/glossary/#account-key) is your account: there
+   is no email or password. `ghost key generate` stores it as a
+   [seed file](/reference/glossary/#seed-file), by default
+   `~/.config/ghost/account.seed`. `ghost key inspect` prints your
+   `deposit_memo` among the public identities.
+   [Accounts and security](/accounts/)
+
+   :::danger[Your seed file is the only copy of your account key]
+   GhostRack cannot reconstruct the account key. If every copy is lost,
+   encrypted hosted backups can become permanently unrecoverable, the balance
+   cannot be reached, and anyone who obtains a copy can control the account.
+   An offline copy, kept private, protects against both.
+   :::
+
+3. **Funding your account**
+
+   ```sh
+   ghost account activation-terms
+   ```
+
+   Send MMX to the returned address with your exact 16-character
+   `deposit_memo`, at least the returned minimum, and wait for the confirmations
+   it names. [Funding your account](/start/funding/) says what MMX is and how a
+   deposit is credited.
+
+   Sending the deposit and activating the account agree to the
+   [Terms of Service](https://ghostrack.io/terms) and the
+   [Acceptable Use Policy](https://ghostrack.io/acceptable-use), and ask that
+   the service starts at once; the command prints the same sentence.
+
+   No MMX yet? `ghost account signup --github` makes an account by signing in
+   with GitHub, with a trial credit while trials are open and your GitHub
+   account qualifies, and replaces steps 3 and 4. Without the credit, the
+   account starts with a $0 balance until a deposit adds funds.
+   [Sign up with GitHub](/accounts/#signing-up-with-github)
+
+4. **Activating the account**
+
+   ```sh
+   ghost account activate
+   ghost account show
+   ```
+
+   Activation gives the account its alias, such as `gh-k3m7p2qa`, and credits
+   your deposits; `ghost account show` then shows the account. If the newest
+   payment has not been recorded yet, you can wait briefly and run
+   `ghost account activate` again. A retry is safe.
+   [Activate the account](/start/funding/#activating-the-account)
+
+5. **Saving your SSH public key**
+
+   ```sh
+   ghost account ssh-keys add --label laptop --file ~/.ssh/id_ed25519.pub
+   ```
+
+   The command takes the public key, the `.pub` file. Every new instance gets
+   the saved keys. [SSH keys](/accounts/#ssh-keys)
+
+6. **Finding an offering and an image**
+
+   ```sh
+   ghost catalog offerings --min-vcpu 2
+   ghost catalog images
+   ```
+
+   The next step needs an offering's ID, `of2_` and 22 more characters, and an
+   image's slug, such as `debian-13`. The list shows each offering's host mode
+   (`cloud_routed` or `home_gateway`), size, monthly price and traffic price.
+   [Finding and renting an instance](/using/rent/)
+
+7. **Creating the instance**
+
+   ```sh
+   ghost instance create --offering <OFFERING_ID> --image debian-13 --wait
+   ```
+
+   For a `home_gateway` offering, add a gateway tier, such as
+   `--gateway-tier dedicated-ipv4`. Before it creates anything, `ghost` prints
+   the creation fee, the balance hold and the prices. The command ends with a
+   line on stderr such as `instance ID (HOSTNAME) is running at ADDRESS`.
+   [Rent an instance](/using/rent/#renting-an-instance)
+
+8. **Connecting**
+
+   ```sh
+   ssh root@ADDRESS
+   ```
+
+   Log in as `root`. The image's usual default user, such as `ubuntu` or
+   `debian`, is not set up. For an instance with a Shared IP, step 7 ends
+   with the SSH command to use instead, such as `ssh -p 1020 root@203.0.113.7`.
+   [Connect with SSH](/using/networking/#connecting-with-ssh)
+
+9. **Logging in to the website**
+
+   ```sh
+   ghost account login
+   ```
+
+   The returned `login_url` expires, so it is best opened soon. The website
+   shows your instance under **Instances**.
+   [Log in to the website](/accounts/#logging-in-to-the-website)
+
+</Steps>
+
+## Next steps
+
+- [Backing up the instance](/using/backups/), hosted off the host or local on it.
+- [Choosing its network](/using/networking/): Dedicated IP or Shared IP,
+  gateways, ports and bandwidth.
+- [Managing it](/using/manage/): power, console, reinstall and upgrade.
+- When you no longer need it, [deleting the instance](/using/manage/#deleting)
+  stops the charges. A stopped instance is still billed.
+
+:::danger[What happens at a zero balance]
+When your balance reaches zero, GhostRack stops and deletes your instances and
+deletes your other backups, after making a final recovery backup where
+capacity is available.
+[If your balance runs low](/start/pricing/#if-your-balance-runs-low) says what
+happens and when.
+:::
+
+## Providing capacity
+
+To host instances for others, see
+[Becoming a provider](/providers/overview/).

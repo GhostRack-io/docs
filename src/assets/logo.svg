@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="currentColor" role="img" aria-label="GhostRack">
+<title>GhostRack</title>
+<path d="M3 2H29A1 1 0 0 1 30 3V5A1 1 0 0 1 29 6H10V26H26V18H17A1 1 0 0 1 16 17V15A1 1 0 0 1 17 14H29A1 1 0 0 1 30 15V29A1 1 0 0 1 29 30H3A1 1 0 0 1 2 29V27A1 1 0 0 1 3 26H6V24H3A1 1 0 0 1 2 23V21A1 1 0 0 1 3 20H6V18H3A1 1 0 0 1 2 17V15A1 1 0 0 1 3 14H6V12H3A1 1 0 0 1 2 11V9A1 1 0 0 1 3 8H6V6H3A1 1 0 0 1 2 5V3A1 1 0 0 1 3 2Z"/>
+<path class="logo__accent" d="M3 14H6V18H3A1 1 0 0 1 2 17V15A1 1 0 0 1 3 14Z"/>
+</svg>

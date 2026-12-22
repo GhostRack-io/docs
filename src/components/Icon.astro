@@ -1,0 +1,25 @@
+---
+// An icon of the website's set (src/icons, exported from the main
+// repository's services/web/src/components/icon.rs; see src/icons/README.md):
+// inline SVG in currentColor, decorative (aria-hidden), 1em, its one accent
+// piece in var(--gh-accent).
+const icons = import.meta.glob<string>('../icons/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+interface Props {
+  name: string;
+  class?: string;
+}
+
+const { name, class: extra } = Astro.props;
+const svg = icons[`../icons/${name}.svg`];
+if (!svg) {
+  throw new Error(`Unknown icon "${name}": no src/icons/${name}.svg`);
+}
+const html = extra ? svg.replace('class="icon"', `class="icon ${extra}"`) : svg;
+---
+
+<Fragment set:html={html} />

@@ -1,0 +1,152 @@
+---
+title: Becoming a provider
+description: What a GhostRack host needs, home or cloud host, what you earn and what you promise, and the path from enrollment to your first payout.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Welcome. Every account can host instances as well as rent them. The GhostRack
+hypervisor agent turns one physical Linux server into a provider host. Your
+renters rent [instances](/reference/glossary/#instance) on it; these pages
+call an instance on your host a **rental**, and the operating system inside
+it the **guest**.
+
+## From enrollment to your first payout
+
+<Steps>
+
+1. **Checking the requirements**
+
+   The [requirements](#requirements-at-a-glance) below tell you what the
+   server needs. You also choose a
+   [home host or a cloud host](#home-host-or-cloud-host).
+
+2. **Setting up the host**
+
+   You create the setup command on **Provider** › **Add a host** and run it
+   on the server, as described in
+   [Setting up a host](/providers/hypervisor/).
+
+3. **Setting what it earns**
+
+   You set prices on the host's **Pricing** tab or with
+   `ghost provider set-pricing`; [Pricing and SLA](/providers/pricing/)
+   explains each one.
+
+4. **Cloud host only: registering its public addresses**
+
+   Each address needs to pass its check; see
+   [Registering public addresses](/providers/cloud-mode/#registering-public-addresses).
+
+5. **Resuming rentals**
+
+   Once its opening checks pass, you can open it to renters; see
+   [Controlling rental admission](/providers/operations/#controlling-rental-admission).
+
+6. **Checking it with a test VM**
+
+   A small test VM on the host shows whether its connectivity works; see
+   [Checking a new host](/providers/operations/#checking-a-new-host).
+
+7. **Setting your payout address and requesting payouts**
+
+   Earnings convert to MMX once their hold ends, and you can request a
+   payout of that MMX; see
+   [Payouts](/providers/payouts/).
+
+</Steps>
+
+The website's **Provider** page shows an account without hosts how to
+start, and **Provider** › **Add a host** (`/provider/hosts/new`) has the
+steps that add a host, from the setup command to setting what it earns and
+opening it for rentals.
+
+## Requirements at a glance
+
+- A dedicated x86-64 server with hardware virtualization enabled in firmware.
+- The `vhost_vsock` kernel module, for container instances. The dependency
+  installer loads it at every boot.
+- Ubuntu 22.04, 24.04, or 26.04, or Debian 12 or 13. Proxmox VE is not
+  supported, because it runs its own QEMU stack beside which libvirt cannot
+  be installed.
+- A working `systemd` installation and root access. No service on the host
+  may listen on vsock: the agent masks `sshd-vsock.socket` and `check` fails
+  on any other listener, because container guests can reach them.
+- Persistent SSD or NVMe storage for guest disks and hypervisor state.
+- Stable outbound Internet access.
+- A time service that keeps the system clock, such as systemd-timesyncd or
+  chrony. The dependency installer sets up systemd-timesyncd where none is
+  installed.
+- Up to about 200 hosts per public address. GhostRack accepts 256
+  connections at once from one public IPv4 address (or one IPv6 /64), and each host uses
+  one or two. With more hosts behind one address, a
+  [support ticket](/using/support/#opening-a-ticket) naming the address gets
+  its limit raised.
+- A GhostRack account, any account. You create a host enrollment token from
+  it when you [enroll the host](/providers/hypervisor/#enrolling-once).
+
+[Home mode](/providers/home-mode/#before-you-start) and
+[cloud mode](/providers/cloud-mode/#before-you-start) each add a few
+requirements of their own.
+
+## Home host or cloud host
+
+You choose the mode before enrolling the host.
+
+| | [Home host](/reference/glossary/#home-host) | [Cloud host](/reference/glossary/#cloud-host) |
+| --- | --- | --- |
+| Setting | `mode = "home_gateway"` | `mode = "cloud_routed"` |
+| Network it needs | Only outbound connectivity; suitable for hosts behind NAT | A public IPv4 address; additional addresses that the server's provider routes or attaches to the server for Dedicated IP |
+| A rental's public address | On a [gateway](/reference/glossary/#gateway) that GhostRack runs | One of the server's additional addresses, routed through a [router VM](/reference/glossary/#router-vm) that the agent runs on the host, or a [Shared IP](/reference/glossary/#shared-ip) of the host's own address |
+| Details | [Home mode](/providers/home-mode/) | [Cloud mode](/providers/cloud-mode/) |
+
+A host has one mode. To change modes, you enroll a new host identity; the
+previous record is kept for tenant history.
+
+## What you earn
+
+The prices you set are what you earn, and renters pay each of them plus the
+platform's share of 15%. You set:
+
+- compute earnings, per vCPU or as a total for the whole host, which follow
+  each size's RAM;
+- on a cloud host, an amount per TB of a rental's traffic and per rental's
+  public address.
+
+A home host earns nothing for traffic and addresses: its customers pay their
+gateway for them. You also earn what your customers pay for the local
+backups on your host, less the same share. How each price works, and how to
+set it, is on [Pricing and SLA](/providers/pricing/).
+
+## Your obligations
+
+### SLA tiers
+
+Each host has an SLA, [chosen with its prices](/providers/pricing/#sla).
+
+| SLA | Downtime credit | Payout hold |
+| --- | --- | --- |
+| 99% | 1× the rental's base price for the downtime | 1 day |
+| 99.9% | 5× | 5 days |
+| 99.99% | 20× | 20 days |
+
+Each credit is debited from your earnings as what the rental would have
+earned you for the downtime, times its multiplier, even below zero. The
+customer receives the credit at you only. It pays your later charges to that
+customer before their balance does, and it can never be withdrawn. Credits
+hold back the conversion of your earnings to MMX until they are settled; see
+[When earnings become MMX](/providers/payouts/#when-earnings-become-mmx).
+Your hosts' outages and what each cost are listed under
+[Uptime and outages](/providers/operations/#uptime-and-outages).
+
+### Notice before you retire a host
+
+When a host still has rentals, its customers get at least seven full days
+of notice before it is retired; see
+[Retiring a host with notice](/providers/operations/#retiring-a-host-with-notice).
+
+### The host-creation charge
+
+The first successful enrollment of a host posts the configured
+non-refundable host-creation charge, currently $0.50; see
+[The host-creation charge](/providers/hypervisor/#the-host-creation-charge).

@@ -1,0 +1,802 @@
+---
+title: Accounts and security
+description: Create, access, and protect a GhostRack account with an account key.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+GhostRack accounts do not use an email address, a conventional username, or a
+password you choose. Your account is controlled by a random 256-bit
+[account key](/reference/glossary/#account-key), kept as a
+[seed file](/reference/glossary/#seed-file), `account.seed`. The website's
+**Create an account** page makes one in your browser, and so do the
+[`ghost` command-line client](/reference/cli/) and the desktop app: it is the
+same file for all three. For the website alone, the account key can also set
+a generated [website password](#website-password).
+
+:::danger[Your account key and your balance]
+GhostRack cannot reconstruct the account key. If every copy is lost,
+encrypted hosted backups can become permanently unrecoverable, and the
+balance cannot be reached. Anyone who obtains a copy can control the account.
+An offline copy, kept private, protects against both, and is best made before
+the account is funded.
+:::
+
+## Creating your account key
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The **Create an account** page (`/account/new`, linked from **Log in** and
+**About**) makes the account key in your browser with its random number
+generator. The key never leaves the browser: the page signs requests with it
+there and sends only the signatures and the public keys, and it keeps
+nothing in the browser's storage.
+
+- **Generate account key** makes the key. The page hands it over as a file
+  alone: it shows neither the key nor its ID.
+- **Download account.seed** saves the seed file that `ghost` and the desktop
+  app read. `ghost key import` puts it in place for `ghost`; in the desktop
+  app, **Import account key** reads it.
+- **Continue** waits until you tick **I saved my account key**, because the
+  page cannot show the key again: once you go on, it is only in the copy you
+  kept.
+
+The next step on the same page [activates the
+account](#activating-in-the-browser).
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost key generate
+ghost key inspect
+```
+
+`key inspect` prints the deposit memo and the public authentication, billing,
+and backup-recovery identities. It does not print a private key or the
+account key.
+
+</TabItem>
+</Tabs>
+
+### Where the seed file is kept
+
+- By default, the account key is stored at
+  `$XDG_CONFIG_HOME/ghost/account.seed`, or `~/.config/ghost/account.seed`
+  when `XDG_CONFIG_HOME` is not set.
+- A different location can be set with `GHOST_SEED_FILE` or `--seed-file`.
+- The `account.seed` the website downloads is this file. `ghost key import
+  --from account.seed` puts it where `ghost` reads it (the default path, or
+  the one `GHOST_SEED_FILE` or `--seed-file` names), private to your user.
+  Without `--from`, the import asks for the line a password manager keeps,
+  hidden as you paste it, or reads it from standard input. Afterwards it
+  shows the key's public identities and whether the key has an account yet.
+  The downloaded file stays where it was, so you can delete it once the key
+  is kept safely elsewhere.
+- An import does not overwrite an existing account key. The same key is
+  left as it is. A different one is replaced only with `--replace`, which
+  first keeps the current file beside it as
+  `account.seed.replaced-<UTC time>`, so no key is lost.
+- The desktop app does the same with **Import account key**, from a file or
+  a pasted line.
+- Moving the file to the default path yourself, with mode `0600`, or naming
+  it with `--seed-file`, also works.
+- Generation does not overwrite an existing account key.
+- A key saved before the rename to GhostRack starts with
+  `gigahost-account-seed-v1:`. It is the same key under an older label and
+  keeps working everywhere; an import writes it with the new one. `ghost`
+  1.0.1 and the desktop app 0.1.8 and earlier read only the older label, so
+  a line made by a newer client works there after an update, or once its
+  start is changed to `gigahost-account-seed-v1:`.
+- `key generate` creates the account key's directory, and any missing one
+  above it, for your user alone (mode `0700`). A directory that exists keeps
+  its mode, so an existing `~/.config/ghost` needs `chmod 700` to be private.
+
+An offline copy of this file is the way back into the account if the machine
+is lost. The next step is to [fund and activate the
+account](/start/funding/).
+
+### Activating in the browser
+
+After **Continue**, the **Create an account** page offers two ways to open the
+account:
+
+- **Sign up with GitHub**, with the trial credit while trials are open: the
+  page asks for the
+  sign-up, then opens the same confirmation page as `ghost account signup
+  --github` and goes on to GitHub. When you come back from GitHub's sign-in,
+  the account is made and this browser is logged in to it. See [Signing up
+  with GitHub](#signing-up-with-github).
+- **Activate with an MMX deposit**: the page shows the deposit address and
+  your deposit memo, each with a copy button, the minimum and the current
+  exchange rate, as `ghost account activation-terms` prints them. After you
+  send the deposit, **Check my deposit** has the page check for it every 20
+  seconds, for up to an hour, and log you in once the
+  account is made. While it waits, the browser asks before the page is
+  closed. Closing it is fine too: logging in later [with the account
+  key](#logging-in-with-the-account-key) offers the same step and opens the
+  account once the deposit is confirmed. See [Funding your
+  account](/start/funding/) for how a deposit is credited.
+
+## Signing up with GitHub
+
+You can start an account without sending MMX by signing in with GitHub. The
+platform then creates the account, linked to your GitHub account. While
+trials are open and your GitHub account qualifies (see [Who gets the trial
+credit](#who-gets-the-trial-credit)), the account comes with a trial credit;
+otherwise it starts without credit, with a $0 balance, and an MMX deposit
+adds funds when you want to rent. An [account
+key](#creating-your-account-key) comes first.
+
+<Tabs syncKey="interface">
+<TabItem label="ghost">
+
+```sh
+ghost key generate
+ghost account signup --github
+```
+
+`ghost account signup --github` prints a link and opens it in your browser if
+it can. The sign-in with GitHub needs to happen within 10 minutes. `ghost`
+waits, then prints the new account's alias, the GitHub login it was linked to
+and whether the trial credit came with it (if not, why, and the deposit memo
+that adds funds), and the next steps. If the link
+expires, running the command again gives a new one. Adding `--no-wait` prints
+the claim and exits, and `ghost account github-status CLAIM_ID` reads it
+once.
+
+</TabItem>
+<TabItem label="Desktop app">
+
+On the account screen of an account key that has no account yet, choose
+**Sign up with GitHub**. The app opens the sign-in in your browser and shows
+the new account, with its GitHub login and the trial credit or why there is
+none, when it is ready.
+
+</TabItem>
+<TabItem label="Website">
+
+On the **Create an account** page, after the key is made and saved, choose
+**Sign up with GitHub**. The page signs the sign-up with the key, opens the
+claim's confirmation page and goes on to GitHub. The page GitHub returns to
+says the account is made, with its GitHub login and the trial credit, or
+without credit and why, and this browser is logged in to it. The page's
+**Sign up with GitHub** names the credit while trials are open, and says the
+account starts without credit while they are closed.
+
+The page forgets the key on its way to GitHub, and whenever you leave it. If
+the sign-up is refused or cancelled, the key you saved still has no account:
+[logging in with it](#logging-in-with-the-account-key) offers the activation
+step again, with an MMX deposit or another GitHub sign-up, so a new key is not
+needed.
+
+</TabItem>
+</Tabs>
+
+The link is a bearer link: whoever opens it and signs in with GitHub completes
+the claim. The page it opens asks first what the claim is for, and `ghost`
+prints the GitHub login that completed it, so you can see it was yours.
+
+A sign-up while trials are closed, or with a GitHub account that cannot have
+the trial credit (see [Who gets the trial
+credit](#who-gets-the-trial-credit)), still makes the account, without
+credit: a normal account with a $0 balance and none of a trial's limits.
+[Adding funds](/start/funding/) with an MMX deposit to its deposit memo lets
+it rent.
+An account that never had a deposit or trial credit is closed after 90 days
+without a login or use of its keys; the GitHub account can then sign up
+again.
+
+A GitHub account that is linked to an account cannot sign up; [log in with
+GitHub](#logging-in-to-the-website) reaches that account. Once unlinked from
+it, the GitHub account can sign up another account, or be [linked
+again](#linking-github-to-an-account); the trial credit still comes once per
+GitHub account.
+
+## Linking GitHub to an account
+
+An account made with a deposit can link one GitHub account. The link lets you
+[log in with GitHub](#logging-in-to-the-website), and a GitHub account that
+qualifies brings the trial credit with the first link.
+
+<Tabs syncKey="interface">
+<TabItem label="ghost">
+
+```sh
+ghost account link-github
+ghost account unlink-github --yes
+```
+
+`ghost account link-github` is signed with the account key, opens a link the
+same way, and prints "Linked @login" and whether the credit came with it.
+`ghost account unlink-github` ends the link, and with it the website sessions
+a GitHub login began; it asks for `--yes`. `ghost account show` lists the
+linked GitHub account, as a `github` row with `@login (linked DATE)`, or `-`.
+
+</TabItem>
+<TabItem label="Desktop app">
+
+On the account screen, choose **Link GitHub**. A linked account shows its
+GitHub login and **Unlink GitHub**, which asks for confirmation first.
+
+</TabItem>
+<TabItem label="Website">
+
+On the **Account** page, the **GitHub** section says "No GitHub account is
+linked yet." and has **Link GitHub**. It asks for your `account.seed` file,
+checks that the key belongs to the account you are logged in to, and signs the request in the browser; the
+key is forgotten once it has signed. The page then opens the claim's
+confirmation page and goes on to GitHub.
+
+A linked account shows its GitHub login and **Unlink GitHub**. It asks first,
+on the page, because unlinking ends the website sessions a GitHub login began
+(this one too, if it began with GitHub) and stops **Continue with GitHub**. A
+trial credit you were given stays on the account.
+
+</TabItem>
+</Tabs>
+
+An account links one GitHub account at a time, and a GitHub account links to
+one account at a time.
+The credit that comes with a link to an account made with a deposit carries none
+of the trial's limits listed under [What a trial gives](#what-a-trial-gives):
+it pays eligible charges at any size on GhostRack's own hosts and for sizes
+up to 2 vCPUs from approved providers that belong to another account. A GitHub account that has
+brought the trial credit once brings it to no account again, also after an
+unlink.
+
+### What a trial gives
+
+- A trial credit (currently $10) that lasts a number of days (currently 14).
+  It pays eligible charges in full when it covers them. All sizes on
+  GhostRack's own hosts and sizes up to 2 vCPUs from approved providers
+  that belong to another account qualify.
+  Your balance pays charges the credit cannot cover. Trial credit expires
+  on its date and cannot be paid out. It counts
+  toward your [protected balance](/start/pricing/#the-protected-balance)
+  when it applies. If you have no current rentals or backups, your credit
+  can cover your first rental's creation charge and hold without leaving
+  the protected balance.
+- A credit link from GhostRack adds trial credit of its own, at sign-up
+  or when you open it signed in, one link every 10 days. Each credit, the GitHub
+  one and each link's, expires on its own date, and the one that expires
+  first is spent first.
+- Until the account adds funds, the trial is limited: a few instances at once
+  (currently 2), each with a [Shared IP](/reference/glossary/#shared-ip).
+  The same size limits apply when you upgrade. Eligible backup charges
+  draw from the credit when it covers them.
+  Each instance holds its usual hold from the trial credit rather than your
+  balance, so the credit decides how much the trial runs at once. Held
+  credit pays no charges and comes back when the instance is deleted, while
+  its credit is still live.
+  A trial sends no outgoing mail (TCP ports 25, 465 and 587) and no outgoing
+  SIP (port 5060), and cannot offer hosts. A request over a limit gets `trial_limit`.
+- [Adding funds](/start/funding/) lifts the limits once your balance covers
+  what the trial credit holds: the balance then holds it instead, and the
+  credit is free again. A smaller deposit is credited and the limits stay
+  until the next one. The same key and instances stay. Remaining trial
+  credit pays eligible sizes until it expires.
+- When a trial ends without funds added, its instances are deleted without a
+  final backup, since no balance is left to keep one.
+
+`ghost account show` shows the trial's credit left, its end, whether its
+limits still hold and what your balance needs to lift them.
+
+### Who gets the trial credit
+
+One credit for each GitHub account, ever, whichever account it is linked to,
+and only for a GitHub account that is at least a minimum age (currently 90
+days), while trials are open. The credit comes with the first link that
+qualifies, a sign-up or a link. A sign-up or a link of a GitHub account that
+does not qualify, or made while trials are closed, is accepted without the
+credit. A credit that comes later with a link to an account a GitHub sign-up
+made, which has not added funds, has a trial's limits until it does; any
+other account has it without them. An account key that already has an
+account cannot sign up again, a GitHub account linked to an account cannot
+sign up, a GitHub account is linked or signs up at most five times a day,
+and the platform limits how many sign-ups start each hour.
+
+### What GhostRack keeps about your GitHub account
+
+GitHub is told only that a sign-in happened, and the sign-in asks for no more
+than your public profile. GhostRack keeps:
+
+- the GitHub account's numeric ID, the login names it was seen under, and its
+  creation date;
+- when the account was linked and unlinked.
+
+It keeps no OAuth token and no email address. These records stay after you
+unlink, as long as the account's other records, to identify the holder of an
+account when the law requires it, and to turn away a second trial credit.
+
+## The three account identifiers
+
+GhostRack keeps these values separate:
+
+| Identifier | Example | What it is for |
+| --- | --- | --- |
+| Account alias | `gh-k3m7p2qa` | The short, stable name shown in the website and support workflows. It grants no authority and remains the same when keys change. |
+| Deposit memo | 16 lowercase letters and digits | Derived from the current owner public key. It is the exact memo for MMX deposits and is not an account ID. |
+| Account UUID | | Used only for database relationships; it is not the account identity shown in the UI. |
+
+After an [account key migration](#migrating-to-a-new-account-key), the previous
+deposit memo remains linked to the same account, so a payment already in
+flight is not lost. The newest memo is the one for new payments.
+
+## How CLI authentication works
+
+Private `ghost` commands derive an Ed25519 owner key from the account key and
+sign each request. The signature covers the method, path and query, exact
+body, timestamp, random nonce, and any idempotency key.
+
+The account key and private keys never leave the client. There is no bearer
+token, CLI session token or website session token to copy, store or
+configure.
+
+HTTPS is the right choice for any non-loopback API endpoint. Signatures
+authenticate a request, but encryption is still needed to hide its contents
+and metadata in transit.
+
+The account can hold multiple authentication public keys. The current client
+uses the unrestricted owner key. List the registered and retired keys with:
+
+```sh
+ghost account auth-keys
+```
+
+## SSH keys
+
+```sh
+ghost account ssh-keys add --label laptop --file ~/.ssh/id_ed25519.pub
+ghost account ssh-keys list
+ghost account ssh-keys remove KEY_UUID
+```
+
+The account saves the SSH public keys of the machines you work from, each
+under a label, for new instances. The website's **Account** page lists them
+as "SSH keys". So does the desktop app's **Account** page.
+
+- `ghost instance create` and `ghost instance reinstall` install every saved
+  key unless `--ssh-key` or `--ssh-key-file` names the keys.
+- The website offers the saved keys, checked, beside the key field when you
+  rent or reinstall.
+- An instance keeps the keys it was made with; changing the saved keys later
+  changes no instance.
+- Adding or removing a saved key is signed with your account key, as the
+  saved keys are what opens [the live console](/using/manage/#the-live-console):
+  `ghost` and the desktop app sign it for you, and the website's **Account** page asks for the
+  account key in its **SSH keys** section. A website login alone cannot
+  change them.
+- Keys saved before signing began were removed when it did, so a
+  key from before needs adding once again; your instances keep the keys
+  they were made with.
+
+## Logging in to the website
+
+<Tabs syncKey="interface">
+<TabItem label="ghost">
+
+```sh
+ghost account login
+```
+
+The returned `login_url` expires, so it is best opened soon.
+
+</TabItem>
+<TabItem label="Website">
+
+The **Log in** page (`/login`) lists the ways to log in: **Continue with
+password** takes the account alias and the
+[website password](#website-password), **Continue with GitHub** works for an
+account with a [linked GitHub account](#linking-github-to-an-account) (signed
+up with GitHub, or linked with `ghost account link-github`), and **Continue
+with account key** takes [the account key](#logging-in-with-the-account-key)
+itself. A link from
+`ghost account login` logs you in too. A GitHub account linked to no account
+is told so, with a link to sign up. An account with
+[two-factor codes](#two-factor-codes) is asked for a code after the password
+or GitHub.
+
+</TabItem>
+</Tabs>
+
+The first page after the login says which account you logged in as ("Logged
+in as gh-…").
+
+### Logging in with the account key
+
+**Continue with account key**, on the **Log in** page, takes the
+`account.seed` file. The browser signs a login link with the key, as `ghost
+account login` does, opens it, and forgets the key: the key is not sent, and
+the file is let go once read. The page takes no pasted key, which would pass
+through the clipboard.
+
+- A key whose account is not made yet gets the activation step of the
+  **Create an account** page, with a GitHub sign-up or the deposit's terms and
+  its memo. This is how an activation left waiting goes on.
+- A key retired by an [account key
+  migration](#migrating-to-a-new-account-key) is told so, with the time of the
+  migration: the new key is the one that logs in.
+- A signature the website refuses usually means another account's key, or a
+  computer clock that is far off. The page corrects a clock a little off on
+  its own; a clock set right fixes the rest.
+
+A session begun with the account key is a login link's session.
+
+### How a login link works
+
+- A link is short-lived and single-use: it works once, for a few minutes.
+- Its secret is carried in the URL fragment, redeemed by client-side
+  JavaScript, and then removed from the address bar.
+- It creates a browser session without sending your account key or private
+  key to the website. GhostRack does not store the raw login and session secrets.
+- If a link does not log you in, the login page says why: the link was
+  already used, it was cancelled when every website session of the account
+  was ended, or it expired. `ghost account login` makes a new one, which can be
+  opened in the same tab.
+
+A session lasts about 7 days and ends after 24 hours unused.
+
+Rarely, right after a login, a page says that its server has not caught up
+with your login yet. You are still logged in, and trying again a few seconds
+later shows the page.
+
+Creating another website session needs no email or password-reset workflow:
+the account key makes a new link, or sets a new
+[website password](#website-password).
+
+## Logging out and ending sessions
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+- **Log out**, in the account menu at the right of the website's header, ends
+  this browser's session and clears its cookie.
+- **Log out everywhere**, on the **Account** page (`/account`), ends every
+  website session of the account, including the current one, and cancels
+  unused login URLs.
+- The **Account** page also lists every website session, with how it began (a
+  login link or the website password), the key that made the link or set the
+  password, when it was last used and when it ends, and an **End** button for
+  each. It also lists the account's authentication keys.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost account sessions
+ghost account revoke-session
+ghost account revoke-sessions
+```
+
+`ghost account sessions` lists the website sessions and
+`ghost account revoke-session` ends one. `ghost account revoke-sessions` ends
+every website session of the account and cancels unused login URLs, as **Log
+out everywhere** does.
+
+</TabItem>
+</Tabs>
+
+Ending every session is the remedy when a browser you logged in from is lost
+or shared, or a login URL may have leaked.
+
+Ending sessions affects neither the CLI's authentication keys nor the website
+password, so your CLI keys keep working. A website session can request a
+provider payout, but it cannot change the address payouts go to; see
+[The payout address](/providers/payouts/#the-payout-address).
+
+## Website password
+
+An account can also keep a password for the website, so you can log in from
+a browser without the CLI at hand.
+
+```sh
+ghost account set-password                  # draw one and show it once
+ghost account set-password --expires-in 90  # one that stops working in 90 days
+ghost account set-password --print          # only the password, for a password manager
+ghost account remove-password               # turn password login off
+```
+
+The website's **Log in** page (`/login`) then takes the account alias and the
+password.
+
+Only the account key sets the password: with `ghost`, the GhostRack desktop
+app's Account screen, or the website's **Account** page, which signs the
+request in the browser with your `account.seed` file. A
+website session alone cannot set or change it, so someone holding a stolen
+website session cannot take the account over.
+
+On the **Account** page, **Set a password** (or **Change the password** when
+one is set) takes the account key and, if you like, a number of days after
+which the password stops working. The page then shows the new password once,
+with **Copy** and **I saved it**. The browser makes the password and keeps
+nothing of it: only the public key of the login key it derives goes to
+GhostRack. **Remove the password** asks first, on the page, and ends the
+website sessions the password began.
+
+### The password
+
+- It is generated and not chosen: 16 characters of letters, digits and `-`
+  `.` `!` `?` `@`, without characters that are easy to confuse when read
+  (`0` and `O`, `1`, `l` and `I`).
+- `ghost` and the website show it once, so a password manager is the place
+  for it. `--print` writes only the password.
+- The browser derives a key from the alias and the password and signs a
+  single-use challenge with it: the password itself is never sent to
+  GhostRack, and GhostRack does not store it. The form needs JavaScript.
+- After a few failed attempts from one address, the form stops accepting
+  attempts for a while. `ghost account login` still works.
+
+### Changing, removing and expiry
+
+- Running `ghost account set-password` again draws a new password: the old
+  one stops working and the website sessions it began end. Removing it ends
+  them too. On the website's **Account** page this reaches the session you are
+  using, if it began with the old password: the page keeps the new password
+  on screen until you choose **I saved it**, and you log in again with it.
+- **Log out everywhere** and `ghost account revoke-sessions` end sessions but
+  keep the password. If a lost device had it saved, a new password is needed
+  as well.
+- A forgotten password cannot be reset by email. The account key sets a new
+  one.
+- An expiry is your choice and off by default (`--expires-in DAYS`, 1 to
+  3650). `ghost account show` and the website's **Account** page show when
+  the password was set and when it expires.
+- An expired password no longer logs in, and the login page says so. The
+  sessions it began keep their own end.
+
+### What a password session may do
+
+A password session has no more rights than one begun by a login link. What
+needs the account key still needs it, which the website's pages ask for and
+sign in the browser: minting login links, the website password, linking
+GitHub and the payout address. A hosted backup's restore, a reinstall, a
+rescue boot and a reset of SSH access wait on an approval page, for the
+desktop app, `ghost` or the account key in the browser. Migrating the
+account key stays with `ghost` and the desktop app.
+
+A GitHub session is like a password session: everything a renter does on the
+website, but it never counts as a fresh login, so it cannot do what only a
+login link allows. Unlinking GitHub ends the GitHub sessions.
+
+## Two-factor codes
+
+Two-factor codes add a second step to a website login by password or by
+GitHub: a six-digit code from an authenticator app, which changes every 30
+seconds. Any app that reads the usual codes works (RFC 6238 with SHA-1, six
+digits, 30 seconds). A GitHub login asks for GhostRack's code too, whatever
+GitHub itself asks.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+On the **Account** page, **Turn on** under **Two-factor codes** shows a new
+secret as a QR code and as text. The authenticator app scans the QR code or
+takes the text, and the code it then shows, with your account key, turns
+codes on. **Turn off** asks first, on the page.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost account totp enable         # show a new secret, then ask for its code
+ghost account totp disable --yes  # turn codes off
+```
+
+`enable` prints the secret as an `otpauth://` URI, which a QR code made of it
+gives an app to scan, and as text, which an app takes typed in; then it reads
+the code the app shows. A new secret replaces the one in force.
+
+</TabItem>
+</Tabs>
+
+Only the account key turns codes on and off, as it sets the website
+password: a website session alone cannot, and the secret is shown only
+while codes are being turned on. GhostRack keeps it encrypted.
+
+### Logging in with a code
+
+- After the website password, or after GitHub, the website asks for the code.
+  The step lasts 5 minutes; after that the login starts again.
+- Each code logs in once. The code of the previous or the next 30 seconds is
+  accepted too, for a clock a little off.
+- Failed codes count with failed passwords: after a few from one address,
+  or more from its network, that address waits a while. A login's step takes
+  a few wrong codes; after them the login starts again from the password.
+- Only a right password or GitHub login gets as far as the code, so
+  attempts without one cannot keep you out, and `ghost account login` is
+  never affected.
+- A login link (`ghost account login`, or **Continue with account key**)
+  needs no code: it proves the account key, which is above the codes. `ghost`
+  and the desktop app sign every request with the account key and never ask
+  for a code.
+
+After 10 wrong codes in all, from logins and sessions alike, the account
+takes no code for an hour, not even the right one; each lock that follows
+within a day lasts twice as long, at most 24 hours. The first lock sends the
+account a notice, since it means someone got past the password or GitHub. A
+login link still works throughout, and turning codes off with the account
+key ends the lock.
+
+### A recent login by code
+
+A change that needs a recent login, which a login link gives, takes a code
+too for a renter's session: the page asks for the code in place, and the
+change can then be made again. A login with a code counts as recent for the
+same few minutes. An operator's change still needs a login link.
+
+### Where to keep the app
+
+A code helps most from another device than the one that keeps the website
+password: a phone that holds both, unlocked, is a single factor to whoever
+has it. Where the password lives in a password manager, an authenticator app
+apart from it, or at least apart from the entry that holds the password,
+keeps the two factors two.
+
+### A lost phone
+
+The account key is the recovery. Turning codes off, on the **Account** page
+or with `ghost account totp disable --yes`, and setting a new website
+password both need only the key, so there are no recovery codes and no
+support path. With codes on, a backup of the account key matters all the
+more. Turning codes on again shows a new secret.
+
+## Changes that wait seven days
+
+Three changes would let someone who got hold of your account key, or of a
+website session that can act, take your balance or your account at once. So
+each waits seven days before it takes effect:
+
+- **closing the account**, with the address its refund is paid to;
+- **migrating to a new account key**, since whoever holds the new key holds
+  the account;
+- **changing the payout address** of a provider, once one is set; the first
+  address takes effect at once.
+
+Deleting a backup or an SSH key does not wait: they move no money, and final
+backups cover a mistake. Deleting an instance older than 10 days waits a
+shorter time, up to 6 hours, with the instance turned off meanwhile; see
+[A delay for older instances](/using/manage/#a-delay-for-older-instances).
+Reinstalling such an instance, or restoring an older backup over it, keeps a
+backup of it first; see
+[Backups before a reinstall or restore](/using/backups/#backups-before-a-reinstall-or-restore).
+
+The account works as before during the wait. When a change is asked, the
+account gets a notice, on the website and in `ghost account notifications`,
+that names the change, when it takes effect and how to cancel it, and another
+when it is cancelled, takes effect or fails. Without an email address on the
+account, this protects you when you see the notice within the seven days, so
+looking at your notices now and then is a good habit.
+
+### Cancelling a change
+
+Any login of the account can cancel a pending change: the account key, or a
+website session of any age, a password or GitHub login included. Someone who
+holds a copy of your key and you may both hold it, so the side that wants to
+stop a change always can. A new request of the same kind replaces the pending
+one and starts the wait again; asking for the same change again leaves the
+pending one as it is.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The **Account** page lists each pending change with when it takes effect and
+a **Cancel** button.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost account pending list
+ghost account pending cancel ACTION_ID
+```
+
+</TabItem>
+</Tabs>
+
+At its time a change is checked again as it was when it was asked; one that
+no longer passes, for example a key move after the account moved to another
+key meanwhile, fails and changes nothing, and the account is told why. When a
+move to a new account key takes effect, it cancels the account's other pending
+changes, since the old key may have asked for them; you can ask again with the
+new key.
+
+### Closing the account
+
+Closing the account refunds its balance in MMX and ends it. You ask with the
+account key, or on the website's **Account** page from a recent login link
+session, naming the address the refund is paid to:
+
+```sh
+ghost account close --refund-address MMX_ADDRESS
+```
+
+You can also ask by email or in a support ticket, as the Terms describe: once
+you confirm the request in a support ticket of the account, the operator
+records it for you, and it waits its full seven days, so a request in your
+name that is not yours still leaves you the notice and the time to cancel it.
+
+After the seven days, GhostRack's operator closes the account: everything that
+can still charge it must be gone by then, instances and backups among them,
+and the balance is paid to that address. For a request you made yourself, the
+operator can end the wait sooner once you confirm it in a support ticket. A
+balance below the minimum refund is not paid out.
+
+## Migrating to a new account key
+
+Account key migration needs both the current account key and an
+independently generated replacement. The migration waits seven days (see
+[Changes that wait seven days](#changes-that-wait-seven-days)): until then
+the current account key stays in force.
+
+1. Generating the replacement, and making an offline copy of it:
+
+   ```sh
+   ghost key generate --output "$HOME/.config/ghost/account.next.seed"
+   ```
+
+2. Asking for the migration, which prints when it takes effect:
+
+   ```sh
+   ghost account migrate-seed \
+     --new-seed-file "$HOME/.config/ghost/account.next.seed" \
+     --yes
+   ```
+
+3. Once it has taken effect, selecting the replacement for later commands:
+
+   ```sh
+   export GHOST_SEED_FILE="$HOME/.config/ghost/account.next.seed"
+   ghost account show
+   ```
+
+### What a migration changes
+
+- The current owner key authorizes the API request, and the replacement owner
+  key separately signs the migration statement.
+- At its time GhostRack changes the key epoch atomically, revokes every previous
+  authentication key and web session, and installs the new public
+  authentication, billing, and recovery keys.
+- It revokes every existing login URL and website session, and ends the
+  website password.
+- It removes the [saved SSH keys](#ssh-keys), which the previous account key
+  signed; adding them again with the new account key lets them open the live
+  console again. Instances keep the keys they were made with.
+- The account alias, balance, instances, and provider history do not change.
+- A request the previous account key signs from then on, such as a `--wait`
+  still following a job or `ghost account activate`, gets
+  `auth_key_retired` (401), which names the time of the migration.
+- An account asks for, or makes, a migration to a new account key at most
+  twice in 24 hours; a third in that time gets `limit_reached` (429).
+
+### Keeping the previous account key for old backups
+
+:::caution
+An existing hosted backup stays encrypted to the previous account key's
+recovery key, so the previous account key is worth keeping while such a
+backup exists.
+:::
+
+You authenticate with the new account key and select the old one only for
+recovery when restoring such a backup; see
+[Restore after an account key migration](/using/backups/#restoring-after-an-account-key-migration).
+
+### Migration is not recovery
+
+:::danger
+Migration is not recovery of a lost account key: it takes both account keys.
+GhostRack does not currently offer a recovery path when every copy of the
+active account key is lost.
+:::
+
+## Charges and resource limits
+
+What an account is charged, its instances'
+[balance holds](/reference/glossary/#balance-hold) and the platform's limits
+are on [Pricing and billing](/start/pricing/#charges-and-resource-limits).
+
+## Provider payouts
+
+A provider's earnings, its payout address and payouts are on
+[Payouts](/providers/payouts/).

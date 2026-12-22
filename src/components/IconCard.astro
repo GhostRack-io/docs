@@ -1,0 +1,18 @@
+---
+// A card of the home page with an icon of the website's set, in place of
+// Starlight's Card and its icon names.
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  icon: string;
+  link: string;
+}
+
+const { title, icon, link } = Astro.props;
+---
+
+<a class="gh-card" href={link}>
+  <span class="gh-card__title"><Icon name={icon} class="gh-card__icon" />{title}</span>
+  <span class="gh-card__body"><slot /></span>
+</a>

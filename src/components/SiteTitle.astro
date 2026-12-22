@@ -1,0 +1,18 @@
+---
+// The header's brand as the website's lockup: the Rack mark inline (so it
+// takes the text's color and its fin the accent), then the site's title in
+// live text. Overrides Starlight's SiteTitle, which shows the logo as an
+// <img> that cannot follow the theme.
+import logo from '../assets/logo.svg?raw';
+
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const mark = logo
+  .replace(/<\?xml[^>]*>\s*/, '')
+  .replace('role="img" aria-label="GhostRack"', 'class="gh-logo" aria-hidden="true" focusable="false"')
+  .replace(/<title>[^<]*<\/title>\s*/, '');
+---
+
+<a href={siteTitleHref} class="site-title gh-brand">
+  <Fragment set:html={mark} />
+  <span translate="no">{siteTitle}</span>
+</a>

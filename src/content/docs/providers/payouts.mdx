@@ -1,0 +1,176 @@
+---
+title: Payouts
+description: Set the payout address, see what your hosts earned, how earnings become MMX, request payouts in MMX, and hold a security deposit.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+<Steps>
+
+1. You set your payout address once, signed with your account key, and
+   change it later the same way. With `ghost`:
+
+   ```sh
+   ghost provider set-payout-address <MMX_ADDRESS>
+   ```
+
+   or on the website's **Provider** › **Payouts** page, under **Payout
+   address** (see [The payout address](#the-payout-address)).
+
+2. To see your balance, run:
+
+   ```sh
+   ghost provider balance
+   ```
+
+3. To request a payout, run the command below or use the website's
+   **Provider** › **Payouts** (`/provider/payouts`):
+
+   ```sh
+   ghost provider payout
+   ```
+
+4. To follow its state, run:
+
+   ```sh
+   ghost provider payouts
+   ```
+
+</Steps>
+
+## The balance
+
+Your hosts earn in USD. Once their hold ends, the earnings convert to MMX,
+and payouts pay that MMX. `ghost provider balance` shows:
+
+- what is **pending** in USD: still held, or released and waiting for the
+  day's conversion;
+- what is **available** in MMX, which a payout can take now;
+- what is **on the way** in payouts not confirmed yet;
+- whether released earnings wait for an exchange rate;
+- and your payout address.
+
+The website's provider pages show **Pending** and **Available**, and
+**Payouts** adds **On the way**.
+
+**Provider** › **Earnings** (`/provider/earnings`) totals what your hosts
+earned per UTC day or month: for rentals, for local backups, the SLA
+credits your hosts funded, and the rest.
+
+## When earnings become MMX
+
+Earnings are held for 1, 5 or 20 days, by the rental's accepted SLA tier
+(its liability period, see [SLA tiers](/providers/overview/#sla-tiers)), so
+that an outage's SLA credits can still be taken from them. They are
+released on the UTC day after the hold ends.
+
+Once a UTC day, shortly after midnight, what is released converts to MMX
+at the exchange rate current at that moment. Each conversion is listed
+with its day, the earnings, the rate and the MMX it made:
+
+```sh
+ghost provider conversions
+```
+
+The website lists them under **Conversions** on **Payouts**.
+
+- **No exchange rate:** while GhostRack has no current MMX/USD rate, the
+  released earnings stay in USD. They convert shortly after a rate is
+  published, at that rate. **Payouts** says how much
+  waits.
+- **Unsettled outage:** while an outage on one of your hosts is not
+  settled, its SLA credits are not final, and nothing converts until they
+  are. Payouts of MMX you already have go on.
+- **SLA credits** are always taken in USD, from your pending earnings, even
+  below zero. New earnings fill a negative balance first; nothing converts
+  until they cover it. MMX is never converted back.
+- **Less than one atomic unit** of MMX (0.000001 MMX) stays in USD until
+  more is added to it.
+- When a renter's account is closed, the SLA credit it had left at your
+  hosts comes back to your USD earnings, released at once: it was paid out
+  of your earnings and was never spent.
+
+## The payout address
+
+Every payout goes to your one payout address, an
+[MMX](https://mmx.network) address. Only a request signed with your
+account key can set or change it: `ghost`, the desktop app, or the website's
+**Payouts** page, where **Set the payout address** (or **Change the payout
+address**) takes the address and your `account.seed` file.
+The page checks that the key belongs to your account, signs the one request
+in the browser and forgets the key. A website session alone cannot set it, so
+a stolen website session cannot redirect your earnings.
+
+The first address takes effect at once. A change of it waits seven days, so
+that someone who got hold of your account key cannot send your earnings
+elsewhere before you notice: until then payouts go to the address in force,
+and any login of your account can cancel the change, as
+[Changes that wait seven days](/accounts/#changes-that-wait-seven-days)
+explains. The **Payouts** page shows a pending change and when it takes
+effect. Once it does, a payout that has not been signed yet goes to the new
+address; one already prepared or on its way keeps its own.
+
+## The amount
+
+A payout pays MMX. Without an amount, it pays out all the MMX available. To
+pay out an exact smaller amount, add `--amount` in MMX, with at most six
+decimals:
+
+```sh
+ghost provider payout --amount 40.5
+```
+
+A payout takes exactly the MMX it pays. It is never converted, so the
+exchange rate at the time of the payout does not change it. GhostRack sets
+the smallest and the largest payout.
+
+Earnings are paid out automatically, 5,000 MMX at a time, once your balance
+reaches it. It needs a payout address.
+
+ghost 1.0.4 and later ask for payouts in MMX. Earlier versions asked in
+dollars, and GhostRack refuses a payout amount from them, so a payout
+of an amount needs ghost 1.0.4 or later.
+
+## How a payout is processed
+
+The request returns at once, and GhostRack processes the payout without
+further action from you. A payout requested in USD before payouts were in
+MMX still converts at the rate current when it is prepared.
+
+The payout list shows its state: `queued`, `preparing`, `submitting`,
+`submitted`, `confirmed`, `under_review`, `action_required`, or `cancelled`.
+
+- GhostRack stores one exact signed MMX transaction before broadcasting it,
+  and broadcasts it again until the MMX node knows it.
+- It settles the payout after six confirmations by default, once the chain
+  shows that it paid your address the payout's amount.
+- When the wallet may have sent a payment without reporting it, GhostRack
+  looks for it on chain rather than sending it again.
+- A signed transaction that fails on chain, or expires without being
+  included, ends the payout as `action_required`, and its amount can be
+  requested again.
+- A confirmed transaction that does not pay the payout as prepared leaves it
+  `under_review`, its amount still reserved, until an operator has checked
+  it.
+
+The number of pending payouts and the request frequency are limited. If the
+wallet is unavailable, GhostRack operators can pause payout processing.
+
+## Security deposit
+
+You can hold a security deposit, paid from your account's balance, to show
+renters that you stand behind your hosts. Renters see what it holds, less
+what you are withdrawing, on your offerings, your provider page and the
+providers list.
+
+You add to it and withdraw from it on the website's **Provider** ›
+**Profile** page, in whole cents; a deposit is at least $1.00. A withdrawal
+is paid back to your balance 30 days after you ask for it, so that a report
+about your hosts can be decided first, and it waits while your provider
+profile is suspended. Until it is paid, you can cancel it.
+
+If GhostRack finds, after hearing you, that you broke the Terms at the
+expense of renters or GhostRack, for example by misreporting usage, uptime
+or traffic, or by accessing renters' instances, it may keep all or part of the deposit, as
+the [Terms of Service](https://ghostrack.io/terms#security-deposit) say. A
+kept deposit is not refunded.

@@ -1,0 +1,94 @@
+---
+title: Guest isolation
+description: How a host keeps rented VMs apart from your network, the host itself and each other, and what stays in your hands.
+---
+
+Running other people's VMs next to your own network raises a fair question:
+what can they reach? This page answers it for both modes.
+
+## Home hosts
+
+Each VM on a home host has a bridge of its own, a tunnel to its platform
+[gateway](/reference/glossary/#gateway), and a routing domain of its own (a
+VRF). Its only routes lead to the tunnel and to the VM's own address on
+its bridge. So the VM reaches the internet through its gateway
+alone. It does not reach your LAN, your router, the host's own services or
+the host's other VMs.
+
+The one exception is traffic between instances that the platform carries on
+purpose: between VMs on the same host, and over the
+[LAN mesh](/providers/home-mode/#several-home-hosts-on-one-network) between
+your hosts. The host marks that traffic, and only marked traffic is routed
+into another VM's domain.
+
+## Cloud hosts
+
+The VMs of a cloud host sit on an isolated bridge whose only other member is
+the platform's router VM. The host neither routes what arrives on that bridge
+nor accepts any of it for itself.
+
+The global bridge IP hooks must stay off so the host firewall leaves the
+traffic switched between guests and their router alone.
+`sudo ghostrack-hypervisor check` fails on cloud hosts with either hook
+enabled. See the [cloud mode requirements](/providers/cloud-mode/#before-you-start)
+for the settings to verify before upgrading or restarting the agent.
+
+## The firewall on top
+
+Firewall rules add to the routing on both kinds of host. They pin each VM to
+its own source address, block private and cloud metadata address ranges, and
+keep IPv6 off on the VMs' interfaces.
+
+## If your firewall is restarted or flushed
+
+Restarting nftables or a firewall manager can empty the host's ruleset for a
+moment. On a home host, guests in a VRF stay isolated from the host's TCP,
+UDP and raw sockets while the agent restores its rules. The host can still
+answer pings to its own addresses.
+
+An agent update leaves existing VRFs in place. Lanes guests always use a VRF.
+An older WireGuard guest that still needs a VRF keeps its current layout
+until the agent confirms the update. Its firewall provides isolation until
+the guest moves into its VRF.
+
+If the home host uses SCTP, load the module and set
+`net.sctp.l3mdev_accept=0` before starting rentals. Keep GRE and IPIP tunnel
+endpoints on a separate router or in a network namespace isolated from the
+guest-facing interfaces.
+
+Before starting rentals, run `ip -details link show` on the hypervisor and
+on the router. For a named router namespace, run
+`ip -n ROUTER_NAMESPACE -details link show` to list its interfaces. Check
+that your configured GRE and IPIP interfaces appear only on the router or
+in its namespace, and that the guest bridges stay in the hypervisor's
+network namespace.
+
+Create each tunnel directly in the router namespace. Moving a tunnel
+interface there can leave its link namespace on the hypervisor. If
+`link-netns` or `link-netnsid` points to the hypervisor, recreate the tunnel
+in the router namespace. `ip -n ROUTER_NAMESPACE netns list-id` shows the
+namespace names for known IDs.
+
+`sudo ghostrack-hypervisor check --router-namespace ROUTER_NAMESPACE` also
+warns about GRE and IPIP interfaces linked to another network namespace.
+
+## What isolation does not change
+
+You run the host, so you can read the disks and memory of the VMs on it.
+Renters are told so in the
+[FAQ](/reference/faq/#how-is-my-data-protected). Isolation protects your
+network from the VMs, not the VMs from the host. Keeping the host's kernel,
+QEMU and libvirt patched is what keeps a VM from breaking out of it.
+
+## What you can keep running
+
+Your own firewall (ufw and the like), Tailscale and Docker can run alongside
+the agent. On a cloud host, keep the global bridge IP hooks off. On a home
+host, a firewall of yours that names the VMs' bridges sees what they send
+as arriving on their VRF (`ghv…`).
+
+On a home host the agent sets a few host-wide settings that apply to every
+VRF, not only the VMs': the kernel's VRF routing rule at priority 1000, and
+`net.ipv4.tcp_l3mdev_accept`, `udp_l3mdev_accept` and `raw_l3mdev_accept` at
+0, so no service of the host outside a VRF answers traffic from inside one.
+If you run VRFs of your own, it is worth checking that they work with these.

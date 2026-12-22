@@ -1,0 +1,104 @@
+---
+title: GhostRack Documentation
+description: Public documentation for the GhostRack compute platform.
+template: splash
+hero:
+  tagline: Affordable virtual machines from independent infrastructure providers.
+  actions:
+    - text: Rent an instance
+      link: /start/quick-start/
+      variant: primary
+    - text: Provide capacity
+      link: /providers/overview/
+      variant: secondary
+---
+
+import IconCard from '../../components/IconCard.astro';
+
+## What GhostRack is
+
+GhostRack connects people who need virtual machines with independent providers
+who have compute capacity available. You can use the platform as a customer, a
+provider, or both: every account can rent instances and host them too. You
+rent an [instance](/reference/glossary/#instance) on the website or with the
+`ghost` command-line client, and pay for it from a balance funded in MMX.
+
+## Getting started
+
+<div class="gh-cards">
+  <IconCard title="Quick start" icon="server" link="/start/quick-start/">
+    From nothing to an SSH session on your first instance.
+  </IconCard>
+  <IconCard title="Funding your account" icon="credits" link="/start/funding/">
+    Send MMX to activate the account and add funds later.
+  </IconCard>
+  <IconCard title="Pricing and billing" icon="billing" link="/start/pricing/">
+    Every charge, when it is posted, and what a low balance does.
+  </IconCard>
+</div>
+
+## Using GhostRack
+
+<div class="gh-cards">
+  <IconCard title="Finding and renting an instance" icon="capacity" link="/using/rent/">
+    Compare offerings and providers, then create an instance.
+  </IconCard>
+  <IconCard title="Connecting and networking" icon="globe" link="/using/networking/">
+    Dedicated IP or Shared IP, gateways, ports, bandwidth and mail.
+  </IconCard>
+  <IconCard title="Managing instances" icon="power" link="/using/manage/">
+    Power, console, reinstall, upgrade and delete.
+  </IconCard>
+  <IconCard title="Backups and restore" icon="backup" link="/using/backups/">
+    Hosted and local backups, restores and new instances from them.
+  </IconCard>
+  <IconCard title="Accounts and security" icon="key" link="/accounts/">
+    The account key, website login and password, key migration.
+  </IconCard>
+  <IconCard title="Support" icon="support" link="/using/support/">
+    Open and follow support tickets.
+  </IconCard>
+</div>
+
+## Providers
+
+<div class="gh-cards">
+  <IconCard title="Becoming a provider" icon="provider" link="/providers/overview/">
+    What a host needs, what it earns and promises, and the path to a payout.
+  </IconCard>
+  <IconCard title="Setting up a host" icon="settings" link="/providers/hypervisor/">
+    Install, configure, enroll, and run a GhostRack KVM host.
+  </IconCard>
+  <IconCard title="Home mode" icon="home-host" link="/providers/home-mode/">
+    Offer spare compute from a host behind a typical home Internet connection.
+  </IconCard>
+  <IconCard title="Cloud mode" icon="cloud-host" link="/providers/cloud-mode/">
+    Offer capacity from a server with a public IPv4 address.
+  </IconCard>
+  <IconCard title="Pricing and SLA" icon="billing" link="/providers/pricing/">
+    The sizes a host offers, its prices, and its SLA.
+  </IconCard>
+  <IconCard title="Operating a host" icon="activity" link="/providers/operations/">
+    Admission, incidents, updates, storage, capacity and retirement.
+  </IconCard>
+  <IconCard title="Payouts" icon="payout" link="/providers/payouts/">
+    The payout address and payouts in MMX.
+  </IconCard>
+</div>
+
+## Reference
+
+<div class="gh-cards">
+  <IconCard title="ghost CLI reference" icon="console" link="/reference/cli/">
+    Install, global options, JSON output, jobs and error codes.
+  </IconCard>
+  <IconCard title="Hypervisor configuration" icon="cpu" link="/reference/hypervisor-config/">
+    Every hypervisor.toml setting, the host conditions and metrics.
+  </IconCard>
+  <IconCard title="Glossary" icon="overview" link="/reference/glossary/">
+    The terms these pages use.
+  </IconCard>
+  <IconCard title="FAQ and troubleshooting" icon="info" link="/reference/faq/">
+    Short answers, each with a link.
+  </IconCard>
+</div>
