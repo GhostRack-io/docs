@@ -72,8 +72,8 @@ Choose scheduled checks, verified source events, or both.
   hours. Checks are spread over the following ten minutes. For `git+https:`,
   use the final public Git URL that serves the repository directly.
   The scheduled resolver does not follow HTTP redirects
-- For GitHub events, install GhostRack's GitHub App on the public repository,
-  then push to the branch or tag named in the rule. The first verified push
+- For GitHub events, install [GhostRack's GitHub App](https://github.com/apps/ghostrack-events)
+  on the public repository only (**Only select repositories**), then push to the branch or tag named in the rule. The first verified push
   binds the repository to the rule
 - For Radicle events, name the public `rad:z…` repository. A canonical
   branch follows the repository's default branch. Name its delegate's
