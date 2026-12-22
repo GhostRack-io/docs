@@ -75,6 +75,8 @@ Choose scheduled checks, verified source events, or both.
 - For GitHub events, install [GhostRack's GitHub App](https://github.com/apps/ghostrack-events)
   on the public repository only (**Only select repositories**), then push to the branch or tag named in the rule. The first verified push
   binds the repository to the rule
+- A push from another repository under the same name pauses the rule as
+  **Source changed**. Resuming it accepts that repository
 - For Radicle events, name the public `rad:z…` repository. A canonical
   branch follows the repository's default branch. Name its delegate's
   `did:key:…` to follow a delegate branch or tag
