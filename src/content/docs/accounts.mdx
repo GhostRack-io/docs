@@ -347,7 +347,8 @@ authenticate a request, but encryption is still needed to hide its contents
 and metadata in transit.
 
 The account can hold multiple authentication public keys. The current client
-uses the unrestricted owner key. List the registered and retired keys with:
+uses the unrestricted owner key. List the registered keys, and those retired in
+the last 30 days, with:
 
 ```sh
 ghost account auth-keys
