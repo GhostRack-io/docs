@@ -274,9 +274,9 @@ capacity. By default, each repository can start up to 20 free runs in a
 rolling week.
 
 When the public results site is available, open **Repositories** to search
-by name or repository ID and browse a repository's run history. Open
-**All runs** to search across repositories by name, branch, patch ID,
-commit ID or run ID. Paid and free public runs and their retained logs are
+by the start of a repository's name or ID and browse its run history. Open
+**All runs** and search the same way to see the newest runs of the first
+100 repositories that match. Paid and free public runs and their retained logs are
 available without signing in while a repository has a current public
 confirmation and the run was triggered publicly. [Radicle CI results](https://ci.radicle.ghostrack.io/)
 
@@ -288,7 +288,7 @@ or a run's details. The HTML response advertises the JSON URL in its
 
 - [Repository index](https://ci.radicle.ghostrack.io/?format=json)
 - [Search repositories for `radicle`](https://ci.radicle.ghostrack.io/?format=json&q=radicle)
-- [Search runs for `main`](https://ci.radicle.ghostrack.io/runs?format=json&q=main)
+- [Search the runs of repositories named `radicle`](https://ci.radicle.ghostrack.io/runs?format=json&q=radicle)
 
 Use `q` for search and URL-encode it when constructing a request. Follow
 `links.next` to continue a list, `history` to open a repository, and `run`
