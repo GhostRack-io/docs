@@ -607,8 +607,9 @@ created or moved), the answer is
 `Address not known yet.` (HTTP 503).
 
 The same address serves the time over NTP (UDP 123): container instances
-whose host gives them no KVM PTP clock keep their clock from it, and VMs run
-their distribution's time service.
+whose host gives them no KVM PTP clock keep their clock from it, and VMs
+installed from a stock image ask it first, with their distribution's servers
+as fallback.
 
 New VMs and instances installed from a stock GhostRack container image show
 a banner when you log in. It includes the instance's size, CPU, root disk,
