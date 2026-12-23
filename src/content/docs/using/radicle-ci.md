@@ -256,6 +256,10 @@ that exact revision with
 outside revision needs its own approval. A patch waiting for approval
 incurs no charge.
 
+When GhostRack's CI node first fetches a repository, what it already has does
+not run. A new commit or tag runs, and a patch that was open then runs when it
+gets a new revision; `ghost radicle-ci run` checks the default branch.
+
 Open the repository in **Radicle CI** and find **Recent runs**. Select
 a run's **Received** time, then select a step under **Step logs**.
 The run page shows the result and the reason when available. It also
