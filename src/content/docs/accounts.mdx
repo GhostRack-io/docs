@@ -279,12 +279,13 @@ unlink.
   until the next one. The same key and instances stay. Remaining trial
   credit pays eligible sizes until it expires. Subsequent deposits leave
   trial-funded holds unchanged.
-- On an eligible rental after limits lift, the hold uses cash when your
-  available balance covers all cash charges and the hold. Otherwise it can
-  use trial credit if enough remains after eligible charges. The hold
-  returns to its original source when the rental is deleted, with expired
-  trial credit returned to GhostRack. A [resize](/using/manage/#upgrading)
-  can move an existing trial hold to cash with your confirmation.
+- On an eligible rental after limits lift, trial credit funds the hold if
+  it covers the whole hold after eligible charges and you have room under
+  the trial instance limit for another trial-funded hold. Otherwise the
+  hold uses cash. The hold returns to its original source when the rental
+  is deleted, with expired trial credit returned to GhostRack. A
+  [resize](/using/manage/#upgrading) can move an existing trial hold to cash
+  with your confirmation.
 - When a trial ends without funds added, its instances are deleted without a
   final backup, since no balance is left to keep one.
 

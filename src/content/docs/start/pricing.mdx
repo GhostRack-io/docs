@@ -66,10 +66,11 @@ according to the instance lifecycle and compensation rules.
 - A home instance also locks its gateway tier's monthly base charge.
 - A cloud instance also locks a month of its address price where its
   provider charges for the address.
-- The hold uses available cash if it can cover all cash charges and the
-  hold. On an eligible rental it can use trial credit when cash is short
-  and the remaining trial credit covers the entire hold. Limited trials
-  always use trial credit for their holds.
+- On an eligible rental, the hold uses trial credit if it covers the whole
+  hold after eligible charges and the account has room under the trial
+  instance limit for another trial-funded hold. After trial limits lift,
+  cash funds the hold when either condition fails. Limited trials always
+  use trial credit for their holds.
 - When the instance is deleted, its cash hold returns to the available
   balance, or its trial hold returns to any live credits it came from.
   Expired held credit goes back to GhostRack.
