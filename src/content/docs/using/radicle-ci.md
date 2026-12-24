@@ -267,8 +267,7 @@ incurs no charge.
 
 When GhostRack's CI node first fetches a repository, what it already has does
 not run. A new commit or tag runs, and a patch that was open then runs when it
-gets a new revision; `ghost radicle-ci run` starts a run of a
-branch or tag.
+gets a new revision; `ghost radicle-ci run` starts a run of a branch or tag.
 
 Open the repository in **Radicle CI** and find **Recent runs**. Select
 a run's **Received** time, then select a step under **Step logs**.
