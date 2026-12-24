@@ -566,6 +566,10 @@ next page.
    instance, creates an encrypted final backup where local or hosted capacity
    is available, deletes your other backups, and deletes the instance.
 
+   While you have live trial credit left, this happens only to the instances,
+   VPN connections and backups your trial credit does not pay for, such as an
+   instance with its own IPv4 address. The others keep running on the credit.
+
 4. **Recovering**
 
    After you top up, you can select a current offering and create a
@@ -593,6 +597,9 @@ happens keeps them.
   and as a notice in `ghost account notifications`, which names your
   available balance, the daily cost it runs out at, and the balance holds
   of your instances.
+- With live trial credit, the warning also comes when your available balance
+  alone runs out for what the credit does not pay for. It then says when that
+  is and that only those instances are deleted.
 - Adding funds that cover more than seven days again ends the warning, and so
   does a day in which nothing was billed: its notice is marked read, and a
   `funding_warning_resolved` notice says why.
