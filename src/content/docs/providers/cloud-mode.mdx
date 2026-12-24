@@ -116,8 +116,8 @@ The router VM is the guests' only way in or out. While it is down, the
 host's guests have no network.
 
 - It holds the route to each guest's public address, forwards only traffic a
-  guest sends from its own address and MAC toward public destinations, and
-  forwards no IPv6.
+  guest sends from its own address and MAC toward public destinations. It
+  forwards [IPv6](#ipv6) only to and from an address a guest holds.
 - It drops a guest's outgoing mail, TCP connections to ports 25, 465 and
   587, and plain SIP, TCP and UDP to port 5060, unless GhostRack lifted the
   block for the guest's account on its owner's request. A guest that sent
@@ -175,8 +175,9 @@ for it earlier learns the answer at once.
 
 ### The host's firewall
 
-Guest networking is IPv4-only: IPv6 autoconfiguration, router advertisements,
-and IPv6 itself are disabled on the agent's bridges before they come up. The
+Without a guest that holds an [IPv6](#ipv6) address, guest networking is
+IPv4-only: IPv6 autoconfiguration, router advertisements, and IPv6 itself are
+disabled on the agent's bridges before they come up. The
 host firewall around the router VM is validated with `nft --check` and
 installed as one transaction. It lets the router VM reach the host only with
 ICMP and keeps the traffic the router VM forwards away from private address
@@ -225,6 +226,42 @@ To make this work:
   what is sent to it there.
 - A host whose uplink address is not public, such as one behind the
   provider's NAT, offers no Shared IP.
+
+## IPv6
+
+A cloud host reports the global IPv6 prefixes of the interface its IPv6
+default route uses. You can give the host's guests their IPv6 addresses from
+one of them, when that interface is also the uplink, the one of the IPv4
+default route.
+
+:::caution
+Use only a prefix that your server provider assigned to this server alone. A
+provider may put several servers in one /64, and the guests' addresses would
+then belong to your neighbors too.
+:::
+
+How your provider delivers the prefix sets the size each guest gets:
+
+| Delivery | The provider | Each guest gets |
+| --- | --- | --- |
+| On-link | Asks on the uplink for each address of the prefix | A /128 |
+| Routed | Sends the whole prefix to the server's address | A /80 |
+
+On the website, a cloud host's **Overview** and **Settings** tabs have an
+**IPv6** section once the host reports a prefix. Choose the delivery and press
+**Use for guests**, or **Stop** to give new rentals no address from it. With
+the CLI:
+
+```sh
+ghost provider host ipv6 list <HOST_UUID>
+ghost provider host ipv6 activate <HOST_UUID> 2001:db8:1:2::/64 --delivery routed
+ghost provider host ipv6 disable <HOST_UUID> 2001:db8:1:2::/64
+```
+
+A host has one active prefix at a time. Rentals keep their addresses when you
+stop it. To change its delivery, stop it and wait until no rental holds an
+address of it. Guests get no IPv6 address yet: an active prefix is ready for
+when they do.
 
 ## Registering public addresses
 
