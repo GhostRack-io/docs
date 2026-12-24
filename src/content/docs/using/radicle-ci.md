@@ -179,13 +179,20 @@ unpaid, runs do not publish artifacts.
 
 ## Start one paid run
 
-Use your GhostRack account key with the CLI to start a run of the current
-default branch of a public repository already seeded by GhostRack's CI node.
-Use `rad .` in the repository checkout to get its ID.
+You can start a run of a public repository already seeded by GhostRack's
+CI node. Open the repository in **Radicle CI**, select **Run**, then choose
+a branch or tag and a **Builder tier**.
+
+You can also use your GhostRack account key with the CLI. It runs the
+current default branch, or a delegate's branch or tag with `--branch` or
+`--tag`. Use `rad .` in the repository checkout to get its ID.
 
 ```sh
 ghost radicle-ci run "$(rad .)"
+ghost radicle-ci run "$(rad .)" --tag v1.0.0
 ```
+
+The branch or tag does not need to be listed in `on.branches` or `on.tags`.
 
 Your account pays for builder time and metered network traffic for this
 run. You can choose a builder tier with `--tier`. The default is `4k`.
@@ -194,8 +201,10 @@ node verifies the repository and workflow.
 
 If the response is lost, repeat the exact command with the same
 `--idempotency-key` within seven days. The CLI generates a key if you do
-not supply one and shows it in the retry hint. Use the signed status
-command to read a run's outcome and any reason it could not start.
+not supply one and shows it in the retry hint. When your run queue is full,
+no run starts and the key is not used up, so you can repeat the command once
+a run finishes. Use the signed status command to read a run's outcome and
+any reason it could not start.
 
 ```sh
 ghost app radicle_ci GET /runs/RUN_ID
@@ -258,7 +267,8 @@ incurs no charge.
 
 When GhostRack's CI node first fetches a repository, what it already has does
 not run. A new commit or tag runs, and a patch that was open then runs when it
-gets a new revision; `ghost radicle-ci run` checks the default branch.
+gets a new revision; `ghost radicle-ci run` starts a run of a
+branch or tag.
 
 Open the repository in **Radicle CI** and find **Recent runs**. Select
 a run's **Received** time, then select a step under **Step logs**.
