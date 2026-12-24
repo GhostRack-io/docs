@@ -126,8 +126,9 @@ You can start an account without sending MMX by signing in with GitHub. The
 platform then creates the account, linked to your GitHub account. While
 trials are open and your GitHub account qualifies (see [Who gets the trial
 credit](#who-gets-the-trial-credit)), the account comes with a trial credit;
-otherwise it starts without credit, with a $0 balance, and an MMX deposit
-adds funds when you want to rent. An [account
+otherwise it starts without credit, with a $0 balance and a [trial's
+limits](#what-a-trial-gives), and an MMX deposit adds funds and lifts the
+limits when you want to rent. An [account
 key](#creating-your-account-key) comes first.
 
 <Tabs syncKey="interface">
@@ -182,9 +183,10 @@ prints the GitHub login that completed it, so you can see it was yours.
 A sign-up while trials are closed, or with a GitHub account that cannot have
 the trial credit (see [Who gets the trial
 credit](#who-gets-the-trial-credit)), still makes the account, without
-credit: a normal account with a $0 balance and none of a trial's limits.
-[Adding funds](/start/funding/) with an MMX deposit to its deposit memo lets
-it rent.
+credit: a $0 balance and a [trial's limits](#what-a-trial-gives) until you
+add funds. [Adding funds](/start/funding/) with an MMX deposit to its deposit
+memo lifts the limits and lets it rent. A credit link opened before that adds
+its credit, and the limits stay.
 An account that never had a deposit or trial credit is closed after 90 days
 without a login or use of its keys; the GitHub account can then sign up
 again.
@@ -291,8 +293,9 @@ unlink.
 - When a trial ends without funds added, its instances are deleted without a
   final backup, since no balance is left to keep one.
 
-`ghost account show` shows the trial's credit left, its end, whether its
-limits still hold and what your balance needs to lift them.
+`ghost account show` shows the trial's credit left, its end and what your
+balance needs to lift the limits while there is credit, and the limits as long
+as they hold.
 
 ### Who gets the trial credit
 
@@ -301,7 +304,8 @@ and only for a GitHub account that is at least a minimum age (currently 90
 days), while trials are open. The credit comes with the first link that
 qualifies, a sign-up or a link. A sign-up or a link of a GitHub account that
 does not qualify, or made while trials are closed, is accepted without the
-credit. A credit that comes later with a link to an account a GitHub sign-up
+credit; an account such a sign-up makes has a trial's limits until it adds
+funds. A credit that comes later with a link to an account a GitHub sign-up
 made, which has not added funds, has a trial's limits until it does; any
 other account has it without them. An account key that already has an
 account cannot sign up again, a GitHub account linked to an account cannot
