@@ -165,7 +165,7 @@ you list a repository's artifacts.
 
 ### Artifact storage
 
-Your account pays $0.05 per GiB per month for the artifacts it keeps.
+Your account pays $0.02 per GiB per month for the artifacts it keeps.
 Each artifact counts once for your account, whoever else published the
 same file. The limit is 100 GiB until you change it with **Change limit**
 under **Artifact storage** on the Radicle CI page, from 1 GiB to 10 TiB:
