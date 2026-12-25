@@ -98,6 +98,11 @@ container. With `fetch: []`, that first step is offline unless it sets
 are missing. A successful Nix run can also cache the local Nix store
 and download cache on the builder.
 
+To start from a working repository, copy
+[ghostrack-ci-example](https://radicle.ghostrack.io/nodes/radicle.ghostrack.io/rad:zgTzRmeviDThqizbYJGQr15K4y2U).
+It runs CI with a Nix dev shell and deploys `main` to a managed NixOS
+instance.
+
 ### Run tags and other branches
 
 With paid CI, a delegate's tags run too. A run of an annotated tag builds
