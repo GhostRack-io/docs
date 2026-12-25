@@ -41,7 +41,7 @@ function printRules() {
 
 test('each page preloads the fonts its faces name, under hashed /_astro/ names', () => {
   // /_astro/ is what the origin caches for a year as immutable
-  // (deploy/docs/Caddyfile in the main repository); a font anywhere else
+  // (nixos/docs.nix); a font anywhere else
   // is fetched again after each deployment and misses the first paint,
   // which font-display: optional then draws in the fallback.
   const faces = new Set(
