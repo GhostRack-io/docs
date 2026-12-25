@@ -181,7 +181,7 @@ unpaid, runs do not publish artifacts.
 
 You can start a run of a public repository already seeded by GhostRack's
 CI node. Open the repository in **Radicle CI**, select **Run**, then choose
-a branch or tag and a **Builder tier**.
+a branch or tag and a **Tier**.
 
 You can also use your GhostRack account key with the CLI. It runs the
 current default branch, or a delegate's branch or tag with `--branch` or
@@ -215,7 +215,7 @@ ghost app radicle_ci GET /runs/RUN_ID
 1. In the repository checkout, run `rad .` to find the repository ID
 2. Sign in to GhostRack and open **Radicle CI** from **Apps**.
    Paste the ID into **Repository ID** and select **Enable**
-3. Choose a **Builder tier**, then select **Enable paid CI**
+3. Choose a **Tier**, then select **Enable paid CI**
 
 Each GhostRack account can sponsor the same repository with its own plan.
 GhostRack selects one funded, eligible plan at the highest available tier.
