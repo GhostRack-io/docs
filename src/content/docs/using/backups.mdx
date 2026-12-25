@@ -442,6 +442,8 @@ which grows with the instance's age:
   account is closed, or when its host is retired.
 - A restore from a backup of the instance made in the last 30 days takes no
   backup first.
+- An instance whose disk is larger than 1 TiB is reinstalled or restored
+  without a backup first.
 - A failed instance is reinstalled without a backup first: only a failed
   reinstall leaves an instance failed, and that reinstall took one first if
   the instance was old enough.
