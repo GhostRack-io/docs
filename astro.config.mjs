@@ -157,6 +157,7 @@ export default defineConfig({
           label: 'Reference',
           items: [
             { label: 'ghost CLI reference', slug: 'reference/cli' },
+            { label: 'Catalog API', slug: 'reference/catalog-api' },
             { label: 'Hypervisor configuration', slug: 'reference/hypervisor-config' },
             { label: 'How the CPU score is measured', slug: 'reference/cpu-score' },
             { label: 'What the website counts', slug: 'reference/privacy' },
