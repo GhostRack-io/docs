@@ -227,9 +227,9 @@ GhostRack selects one funded, eligible plan at the highest available tier.
 If several qualify at that tier, it chooses among them at random. When no
 paid plan qualifies, an eligible public run can use the free pool.
 
-The 32k tier requires an estimated CPU score of 32,000 or higher, plus
-at least 40 GiB of RAM and 120 GiB of total disk. Builder time for this
-tier costs up to $0.50 per hour.
+The 32k tier requires an estimated CPU score of 32,000 or higher, at most
+32 vCPUs, at least 40 GiB of RAM and 120 GiB of total disk. Builder time
+for this tier costs up to $0.50 per hour.
 
 Use **Trusted providers** to limit which providers can run your account's
 paid CI jobs for this repository, including one-off runs. Leave the list
