@@ -83,6 +83,18 @@ what one thread earns, which is what you set per vCPU.
 
 † For container instances only.
 
+### Spare disk
+
+Disk your host has beyond what all its sizes can use is sold as well: renters
+can take a size with [up to four times its disk](/using/rent/#a-larger-disk).
+There is nothing to switch on.
+
+- Each GiB above a size's own disk earns a quarter of what your compute price
+  is per GiB: with $10 per vCPU and 64 GiB per thread, about $0.04 a month
+- Only disk that no size can use is sold this way. Every thread keeps the disk
+  of its sizes, also while it is not rented
+- Lowering D leaves more disk to spare; raising it makes every size larger
+
 Under contention, each guest gets CPU in proportion to the threads it
 reserves; on an idle host it can use all of its vCPUs. With more NUMA nodes
 the host sells more of these sizes, not larger ones.
