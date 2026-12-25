@@ -140,27 +140,29 @@ prove ownership. A CDN can still use an HTTP origin when its DNS-only routing
 hostname points to the managed target and its origin request sends that
 hostname.
 
-### Client addresses with HTTPS passthrough
+### Client addresses through the proxy
 
-In passthrough mode your app sees connections from the proxy, not from the
-visitor. **Send PROXY protocol v2** adds a PROXY protocol version 2 header with
-the visitor's address and port before the TLS stream; the encrypted stream
-itself is unchanged, including ALPN and client certificates. It is off by
-default and applies only to **HTTPS (passthrough)**; the setting is kept if you
-switch the mode and back.
+Your app sees connections from the proxy, not from the visitor. In HTTP and
+HTTPS mode, `X-Forwarded-For` names the visitor. **Send PROXY protocol v2**
+adds a PROXY protocol version 2 header with the visitor's address and port at
+the start of each connection to your app, in every mode. In
+**HTTPS (passthrough)** it comes before the TLS stream, which itself is
+unchanged, including ALPN and client certificates. It is off by default and
+kept if you switch the mode.
 
-With it on, the listener on your guest port has to expect the header: a TLS
-server that does not reads it as a broken handshake, and every connection
-fails.
+With it on, the listener on your guest port has to expect the header: a web
+server that does not reads it as a broken request or handshake, and every
+connection fails.
 The listener is safest when it accepts the header only from the address the
 proxy connects from: a client that reaches the port another way could send a
 header with any address. That address is on the route's card, after **PROXY
 v2**; it can change if the route moves to another gateway. In the examples
 below, `PROXY_ADDRESS` is the card's address:
 
-- nginx: `listen 443 ssl proxy_protocol;` with `set_real_ip_from PROXY_ADDRESS;`
-  and `real_ip_header proxy_protocol;`.
-- HAProxy: a plain `bind :443` with
+- nginx: `listen 80 proxy_protocol;` for HTTP and HTTPS mode, or
+  `listen 443 ssl proxy_protocol;` for HTTPS (passthrough), with
+  `set_real_ip_from PROXY_ADDRESS;` and `real_ip_header proxy_protocol;`.
+- HAProxy: a plain `bind :80` or `bind :443` with
   `tcp-request connection expect-proxy layer4 if { src PROXY_ADDRESS }`.
 - Caddy: the `proxy_protocol` listener wrapper in the global `servers` options,
   with `allow` set to `PROXY_ADDRESS`.
