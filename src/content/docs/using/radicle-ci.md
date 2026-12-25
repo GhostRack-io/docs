@@ -139,11 +139,12 @@ artifacts:
 
 Paths are relative to the checkout. A run publishes at most 256
 artifacts and 10 GiB in all. A collection can hold up to 256
-files. Symlinks are not published.
+files. Symlinks are followed, so a path such as Nix's `result`
+publishes what it points to.
 
 With `.radicle/native.yaml`, put each artifact in the directory that
 `GHOSTRACK_ARTIFACTS` names. Each file or directory in it is published
-under its own name.
+under its own name. Symlinks in it are followed too.
 
 Artifacts are published after a successful paid run of a push to the
 default branch, of a delegate's tag, or of a paid run you start. When the
