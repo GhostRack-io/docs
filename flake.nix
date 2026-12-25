@@ -1,17 +1,15 @@
 {
-  description = "The public docs: the site, the instance that serves it and the instance that deploys it";
+  description = "The public docs: the site and the instance that serves it";
 
   inputs = {
     ghostrack.url = "github:GhostRack-io/nixos-ghostrack";
     nixpkgs.follows = "ghostrack/nixpkgs";
-    ghost-cli.url = "github:GhostRack-io/ghost-cli";
   };
 
   outputs =
     {
       ghostrack,
       nixpkgs,
-      ghost-cli,
       ...
     }:
     let
@@ -29,16 +27,6 @@
         modules = [
           ghostrack.nixosModules.ghostrack
           ./nixos/docs.nix
-        ];
-      };
-
-      # Deploys `docs` from each new commit on main.
-      nixosConfigurations.deployer = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs.ghost = ghost-cli.packages.${system}.cli;
-        modules = [
-          ghostrack.nixosModules.ghostrack
-          ./nixos/deployer.nix
         ];
       };
     };

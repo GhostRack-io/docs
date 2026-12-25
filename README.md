@@ -39,16 +39,18 @@ set, regenerated from the main repository with
 
 ## Deployment
 
-The site is served by NixOS instances on GhostRack itself. `flake.nix` builds
-it (`nix build`, with nixpkgs' Node 22) and holds the two instances' systems:
+The site is served by a NixOS instance on GhostRack itself. `flake.nix` builds
+it (`nix build`, with nixpkgs' Node 22) and holds the instance's system,
+`docs`: Caddy serving the site.
 
-- `docs`: Caddy serving the site
-- `deployer`: checks `main` every 5 minutes and deploys `docs` from each new
-  commit with `ghost nixos deploy` and a Deploy key
+The instance deploys `main` automatically: each push builds its commit and
+deploys `docs` from it. A commit is live within minutes once its build
+succeeds; one that fails or rolls back leaves the site as it was. To deploy a
+commit by hand, for example after a rollback, name its full hash:
 
-A commit to `main` is live within minutes once its build succeeds; one that
-fails leaves the site as it was. A change to `deployer` itself is deployed
-with `ghost nixos deploy INSTANCE --flake .#deployer`.
+```sh
+ghost nixos deploy INSTANCE --flake-ref github:GhostRack-io/docs/COMMIT#docs
+```
 
 Documentation releases use this sequence:
 
