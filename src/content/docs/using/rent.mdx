@@ -272,6 +272,23 @@ one before:
   on its host (QEMU and its devices): an offering of 4 GiB gives its instance
   4 GiB less 64 MiB.
 
+### A larger disk
+
+A size can come with a root disk of 2, 3 or 4 times its own where the host has
+disk to spare. **Disk** on the offering's page lists the disks you can rent now,
+each with what it adds a month. Without a choice you get the size's own disk.
+
+- Each further multiple adds about a quarter of the size's price: a size of
+  $10 a month is about $12.50 with twice the disk and $17.50 with four times.
+  A mid-step adds as much as the size with the same RAM.
+- It is part of the base price, so it is billed by the hour with the rest and
+  counts for the [balance hold](/start/pricing/#the-balance-hold) and for
+  [SLA credits](/start/pricing/#sla-credits).
+- With `ghost`, `--disk` takes a multiple (`2x`, `3x` or `4x`) or a size in
+  whole GiB between the size's own disk and four times it, such as `--disk 100GiB`.
+- A larger disk isn't available while a rental is limited by a trial.
+- You can also add one later, when you [resize](/using/manage/#upgrading).
+
 ### Which sizes are listed
 
 - The catalog lists only the sizes a host has room for now.
