@@ -486,7 +486,7 @@ first time, as for any new server; `ghost instance get` shows it as
 
 The console lets in a key you saved on your account
 ([SSH keys](/accounts/#ssh-keys)), added with your account key's signature,
-for your own instances: `ssh` offers the keys of your SSH agent or `~/.ssh`
+for your own instances, of any type but `ssh-mldsa44-ed25519`: `ssh` offers the keys of your SSH agent or `~/.ssh`
 as it does for any server. Any other key, or a name that is not one of your
 instances, gets the same `Permission denied (publickey)` after a second,
 whatever the reason: checking `ghost account ssh-keys list` and naming the
@@ -572,8 +572,8 @@ account key.
 ghost instance reset-access <INSTANCE_UUID>
 ```
 
-It installs every saved key, or only those you name with `--ssh-key` or
-`--ssh-key-file`; `--firewall` also stops the firewall for that boot, and
+It installs every saved key the instance's image accepts, or only those you
+name with `--ssh-key` or `--ssh-key-file`; `--firewall` also stops the firewall for that boot, and
 `--wait` follows the job.
 
 </TabItem>
@@ -630,7 +630,8 @@ ghost instance rescue <INSTANCE_UUID> --wait
 ```
 
 Root logs in with every saved key, or only those you name with `--ssh-key`
-or `--ssh-key-file`. With `--wait`, ghost prints the rescue system's host
+or `--ssh-key-file`. An `ssh-mldsa44-ed25519` key does not log in to the
+rescue system, so another key is needed. With `--wait`, ghost prints the rescue system's host
 key and the SSH command once it has started; `ghost instance get` prints
 them too while the rescue lasts.
 

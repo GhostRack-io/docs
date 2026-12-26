@@ -230,6 +230,7 @@ it as `job_id`. Common codes:
 | `forced_backup_unavailable` | That backup cannot be taken: the instance keeps as many backups as it may. |
 | `backup_locked` | The backup was taken before a reinstall or restore and cannot be deleted until the time the message names. |
 | `stock_image_unsuitable` | The stock image needs more memory, more guest root disk after snapshot reserve, or CPUs its host lacks. The message says which. |
+| `image_build_changed` | The image changed during the request; you can try again. |
 | `host_lacks_room_to_redeploy` | The instance's host has no room now for the snapshot a redeploy takes; you can try again later. |
 | `idempotency_key_reused` | The key was already used for a different request. |
 | `invalid_offering_token` | The offering ID is not `of2_` and 22 base64url characters; the message says whether the prefix, a character, the length, or the last character is wrong. You can copy one from `ghost catalog offerings`. |
