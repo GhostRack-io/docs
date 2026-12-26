@@ -9,7 +9,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 | Charge | When | How it is priced | Where you see it |
 | --- | --- | --- | --- |
-| [Creation fee](#creating-an-instance) | Once, when you create an instance or a VPN connection | The same for every size, set by the platform | The offering, the rent form, the quote of `ghost instance create` |
+| [Creation fee](#creating-an-instance) | Once, when you create an instance or a VPN connection, and for each change of its gateway or address | The same for every size, set by the platform | The offering, the rent form, the quote of `ghost instance create` |
 | [Setup fee](#gateway-charges-of-a-home-instance) | Once, for each Dedicated IP or gateway of its own you rent or change to | The same for both, set by the platform | The offering, the rent form, the quotes of `ghost instance create` and `ghost instance gateway` |
 | [Balance hold](#the-balance-hold) | Held while the instance exists, then released | Days of the base price, plus a home instance's gateway base or a cloud instance's address price | The offering, the instance's Overview, **Reserved** on **Billing** |
 | [Base price](#while-an-instance-exists) | From when its creation succeeds until its deletion completes | Per month, the offering's | **Capacity**, the offering, the instance's **Price** |
@@ -232,8 +232,9 @@ The gateway tiers are Shared IPv4, Dedicated IPv4 and Dedicated gateway
   one-time setup fee of $1, beside the creation fee. It and that creation
   fee are paid from your funded balance, not from trial credit, and it is
   charged again for each new
-  rental of either tier and each change to either. It is refunded only when
-  the creation or the change fails on GhostRack's side.
+  rental of either tier and each change to either. Taking your own Dedicated
+  IPv4 back within 20 minutes of giving it up costs no second setup fee. A
+  creation or a change that fails on GhostRack's side gets it back.
 - A home instance's gateway base charge starts earlier than its base price,
   once the gateway has its place for the instance: for Dedicated IPv4
   once the instance's own address has been reserved, and for Dedicated
@@ -264,8 +265,9 @@ The gateway tiers are Shared IPv4, Dedicated IPv4 and Dedicated gateway
   [setup fee](#gateway-charges-of-a-home-instance) as a home one, beside the
   creation fee. It and that creation fee are paid from your funded balance,
   not from trial credit, and it is charged again for each new rental with
-  one and each change to one.
-  It is refunded only when the creation fails on GhostRack's side.
+  one and each change to one. Taking your own Dedicated IPv4 back within 20
+  minutes of giving it up costs no second setup fee. A creation or a change
+  that fails on GhostRack's side gets it back.
 - A cloud instance's [Shared IP](/reference/glossary/#shared-ip) is included:
   it costs nothing beyond the instance's price (the `shared_ip` entry's
   monthly price is 0, shown as "included"), and its traffic is at twice the
@@ -280,14 +282,15 @@ A [VPN connection](/using/vpn/) is billed on its own, without an instance:
 - Its base and traffic prices are the gateway prices of its tier at its
   location, as for a [home instance's gateway](#gateway-charges-of-a-home-instance);
   the catalog shows them.
-- It pays an instance's [creation fee](#creating-an-instance) once, when
-  you create it; a live trial's credit can pay it for Shared IPv4 when it
+- It pays an instance's [creation fee](#creating-an-instance) when you
+  create it and each time you move it to another gateway; a live trial's credit can pay it for Shared IPv4 when it
   covers all of it.
 - Max connections: 4,096 are included; 16,384 cost $0.20 a month and
   65,536 $1.
 - Dedicated IPv4 and Dedicated gateway carry the
   [setup fee](#gateway-charges-of-a-home-instance) of an address of its own,
-  paid from your funded balance, not from trial credit.
+  at the creation and at each move, paid from your funded balance, not from
+  trial credit.
 - While it exists, a month of the lowest base price of its tier and of its
   connections is held from your balance, and comes back when it is
   deleted.
