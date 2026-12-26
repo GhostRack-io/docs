@@ -19,7 +19,17 @@ npm run build
 
 The static output is written to `dist/`. `npm test` then checks the build
 for what a reader would only notice on a slow link or on paper: the fonts'
-preloads and caching, and the code's colors in print.
+preloads and caching, and the code's colors in print. It also checks the
+Markdown copies and `llms.txt`.
+
+## For AI agents
+
+The build writes each page as Markdown at its address with `.md`
+(`/using/rent.md`), and `llms.txt` as an index of them. `src/markdown.ts`
+turns the site's components into plain Markdown, and the build fails on one it
+does not know. `llms.txt` takes its order from `src/sidebar.mjs` and its texts
+from the pages' descriptions. Caddy also answers a request that accepts
+`text/markdown` with the copy at the page's own address.
 
 ## Theme and icons
 

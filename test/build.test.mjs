@@ -3,7 +3,7 @@
 // names another build to check.
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
-import {join} from 'node:path';
+import {join, relative} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
@@ -77,4 +77,47 @@ test('printed, the code takes the light theme in either mode, as its well does',
   const rule = /(?:^|[{},])(:root )?\.expressive-code \.ec-line :where\(span\[style\^=["']?--["']?\]:not\(\[class\]\)\)\{color:var\(--(\d+)/m.exec(print);
   assert.ok(rule, 'no print rule colors the code');
   assert.equal(rule[2], shown[1], 'the print rule takes another theme than light mode');
+});
+
+// The pages a reader opens: not the 404 page, nor the redirects.
+function content() {
+  return pages(dist)
+    .map((path) => [relative(dist, path), readFileSync(path, 'utf8')])
+    .filter(([path, html]) => path !== '404.html' && !/<meta http-equiv="refresh"/.test(html))
+    .map(([path, html]) => ({html, markdown: path === 'index.html' ? 'index.md' : path.replace(/\/index\.html$/, '.md')}));
+}
+
+test('each page has a Markdown copy without the site\'s own syntax, and names it', () => {
+  const all = content();
+  assert.ok(all.length > 10, `only ${all.length} pages`);
+  for (const {html, markdown} of all) {
+    assert.match(html, new RegExp(`<link rel="alternate" type="text/markdown" href="/${markdown}"`), `${markdown} is not linked`);
+    const text = readFileSync(join(dist, markdown), 'utf8');
+    assert.match(text, /^# .+\n\n> .+\n/, `${markdown} has no title and description`);
+    const prose = text.replace(/^([ >]*)(`{3,})[^`\n]*\n[\s\S]*?^[ >]*\2$/gm, '');
+    assert.doesNotMatch(prose, /^\s*(?:import\s.*from|:::|<\/?(?:[A-Z][a-z]|div|span))|\]\(\//m, `${markdown} shows the site's syntax`);
+  }
+});
+
+test('the Markdown copies link to pages and headings that exist', () => {
+  const all = content();
+  const ids = new Map(all.map(({html, markdown}) =>
+    [markdown, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
+  let links = 0;
+  for (const {markdown} of all) {
+    const text = readFileSync(join(dist, markdown), 'utf8');
+    for (const [, target, hash] of text.matchAll(/\]\((?:https:\/\/docs\.ghostrack\.io\/([^)#\s]*))?(?:#([^)\s]*))?\)/g)) {
+      const page = target ?? markdown;
+      assert.ok(ids.has(page), `${markdown} links to ${page}`);
+      if (hash) assert.ok(ids.get(page).has(hash), `${markdown} links to ${page}#${hash}`);
+      links++;
+    }
+  }
+  assert.ok(links > 100, `only ${links} links`);
+});
+
+test('llms.txt lists every page but the home page', () => {
+  const listed = [...readFileSync(join(dist, 'llms.txt'), 'utf8').matchAll(/^- \[.+\]\(https:\/\/docs\.ghostrack\.io\/(\S+\.md)\): .+$/gm)]
+    .map((m) => m[1]);
+  assert.deepEqual(listed.sort(), content().map(({markdown}) => markdown).filter((page) => page !== 'index.md').sort());
 });

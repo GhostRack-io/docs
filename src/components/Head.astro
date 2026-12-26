@@ -6,11 +6,18 @@
 // preload and its face are one request. font-display: optional draws a
 // font that is not there for the first paint on the next page only, so
 // the preload makes the first page the one.
+//
+// The page's Markdown copy (src/pages/[...slug].md.ts) is its alternate.
 import Default from '@astrojs/starlight/components/Head.astro';
 import instrumentSans from '../fonts/instrument-sans.woff2?url';
 import geistMono from '../fonts/geist-mono.woff2?url';
+import { markdownPath } from '../markdown';
+
+const { id } = Astro.locals.starlightRoute;
+const markdown = id === '404' ? undefined : markdownPath(id);
 ---
 
 <Default />
 <link rel="preload" href={instrumentSans} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={geistMono} as="font" type="font/woff2" crossorigin />
+{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}

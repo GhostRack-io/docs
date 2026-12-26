@@ -32,6 +32,30 @@
       }
       @hashed path /_astro/*
       header @hashed Cache-Control "public, max-age=31536000, immutable"
+      # Every page is also Markdown at its address with .md. A client that
+      # asks for text/markdown, as AI agents do, gets it at the page's own
+      # address.
+      @page path_regexp page ^/(.*[^/])/$
+      header @page +Vary Accept
+      @page_markdown {
+        header Accept *text/markdown*
+        path_regexp page ^/(.*[^/])/$
+        file /{re.page.1}.md
+      }
+      rewrite @page_markdown /{re.page.1}.md
+      @home_markdown {
+        header Accept *text/markdown*
+        path /
+      }
+      header / +Vary Accept
+      rewrite @home_markdown /index.md
+      @markdown {
+        path *.md
+        file
+      }
+      header @markdown Content-Type "text/markdown; charset=utf-8"
+      header @page_markdown Content-Type "text/markdown; charset=utf-8"
+      header @home_markdown Content-Type "text/markdown; charset=utf-8"
       file_server
       handle_errors {
         rewrite * /404.html
