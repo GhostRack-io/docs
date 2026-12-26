@@ -344,7 +344,7 @@ rental can get it, as described [below](#address-and-host-checks).
 
 ### An address rests after a rental
 
-An address that a rental was reached at rests for an hour after the rental
+An address that a rental was reached at rests for 20 minutes after the rental
 ends before another rental gets it, so that what is still meant for the old
 VM, such as traffic its customer's DNS records send there, does not reach
 the next customer. An address that was only set aside for a creation that
@@ -359,7 +359,7 @@ serves.
   pool over, keeps its rest.
 - A resting address does not count as free. A host that keeps its last free
   address for the largest size that fits may not offer its smaller sizes for
-  up to an hour after VMs were deleted, so registering enough addresses for
+  up to 20 minutes after VMs were deleted, so registering enough addresses for
   the VMs that come and go avoids this.
 
 ### Removing an address

@@ -914,16 +914,16 @@ remedy when the key may be lost or compromised.
 
 ## An address after deletion
 
-A cloud instance's public IPv4 address rests for an hour after the instance is
-deleted, so that what is still meant for the instance, such as the traffic
+A cloud instance's public IPv4 address rests for 20 minutes after the instance
+is deleted, so that what is still meant for the instance, such as the traffic
 your DNS records send there, reaches no other customer meanwhile; after that
 another instance may get it.
 
 - The address rests only from other accounts. An instance you create within
-  the hour on a host that can use the address gets it back at once, before
+  the 20 minutes on a host that can use the address gets it back at once, before
   any other free one, even where the catalog shows no address free for its
   size.
-- DNS records are best updated within the hour.
+- DNS records are best updated within the 20 minutes.
 - If you used an address before, plain `ssh` warns about a changed key when
   you reach a new instance there. `ssh-keygen -R "[address]:port"` removes the
   old line (`ssh-keygen -R address` for port 22). ghost keeps host keys per
@@ -931,11 +931,11 @@ another instance may get it.
 - The address of an instance whose creation failed was never the instance's
   and is free at once, unless it was your own resting address, which keeps
   its rest from other accounts.
-- A Dedicated IPv4 home instance's address rests for an hour too, from
+- A Dedicated IPv4 home instance's address rests for 20 minutes too, from
   other accounts only, and your next instance at the same gateway location may
   take it back; a Dedicated gateway home instance's address goes with its
   gateway.
-- A Shared IP's ports rest for an hour from every account, yours included, so
-  an instance you create again gets other ports. A new instance takes ports
+- A Shared IP's ports rest for 20 minutes from every account, yours included,
+  so an instance you create again gets other ports. A new instance takes ports
   that no instance had before, and when there are none, the ports that have
   been free the longest.
