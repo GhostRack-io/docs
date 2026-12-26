@@ -79,8 +79,10 @@ Choose scheduled checks, verified source events, or both.
   branch follows the repository's default branch. Name its delegate's
   `did:key:…` to follow a delegate branch or tag
 
-Choose a daily cap from 1 to 100 builds per instance or public project.
-Each output build counts separately. Builds use the normal remote-build
+For rules that follow events, and for tag prefixes, choose a daily cap from
+1 to 100 builds per instance or public project. Scheduled checks of a branch
+or an exact tag have no daily cap and do not count towards it. Each output
+build counts separately. Builds use the normal remote-build
 rates, including failed builds that spent chargeable time on a builder.
 Unchanged revisions and checks without a build do not count. A new
 commit during a run replaces any older pending commit for that rule.
@@ -120,7 +122,7 @@ public source, then choose **Branch**, **Tag** or **Tag prefix**. **Flake output
 `packages.x86_64-linux.default`. Change it if your flake publishes a
 different output. GitHub and hosted Radicle rules default to **On branch or tag updates**.
 Choose **On a schedule** or **Updates and schedule** to set **Time** and **Repeat**. Set the **Time limit** in minutes. The initial
-**Daily limit** is 10 builds per project. To publish two outputs, add a
+**Daily limit** is 10 builds per project. It applies to updates and tag prefixes. To publish two outputs, add a
 rule for each output. They share the project's daily build cap.
 
 ```sh
