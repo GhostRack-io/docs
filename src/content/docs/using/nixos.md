@@ -32,6 +32,37 @@ The account page shows when each key was last used and what the builds it
 started cost. Revoke a key there when the job no longer needs it; it stops
 at once.
 
+## Choose where builds run
+
+Remote builds with `ghost nixos deploy` and `ghost nixos build` take
+`--provider`, `--location` and `--max-time` for that one build:
+
+```sh
+ghost nixos deploy "$INSTANCE" --location europe --max-time 1h
+```
+
+`--provider` takes a provider's alias, such as `gh-abcdefgh`, or its ID. An
+alias is found while the provider has something on sale, so use the ID
+otherwise. `--location` takes a location code such as `eu-fra`, a country code
+such as `DE`, or a continent: `africa`, `antarctica`, `asia`, `europe` (or
+`EU`), `north-america`, `oceania` or `south-america`. `NA`, `SA`, `AF` and
+`AS` are countries. Repeat a flag or separate values with commas. When no
+builder matches at the moment, the build is refused at once. `--max-time` is 2
+hours unless you set it, up to 12 hours.
+
+To keep all your builds on providers you trust, open **Nix**, then **Change
+providers** under **Trusted providers**, or use the CLI. Automatic builds use
+this list too.
+
+```sh
+ghost nixos providers --set gh-abcdefgh
+ghost nixos providers
+ghost nixos providers --clear
+```
+
+`--provider` replaces the list for one build. A Deploy key can only choose
+providers on the list.
+
 ## Public cache
 
 `ghost nixos build --public` builds one output of your flake at a commit on
