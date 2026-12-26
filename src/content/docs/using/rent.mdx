@@ -243,8 +243,7 @@ running.
 
 ## Sizes
 
-Every host offers one ladder of sizes, each with twice the RAM and disk of the
-one before:
+Every host offers one ladder of sizes:
 
 | vCPUs | RAM and disk, as a multiple of the 2-vCPU size with the least RAM |
 | ---: | --- |
@@ -252,17 +251,23 @@ one before:
 | 1 | ½ |
 | 2 | 1 |
 | 2 | 2 |
+| 3 | 3 |
 | 4 | 4 |
+| 6 | 6 |
 | 8 | 8 |
+| 12 | 12 |
 | 16 | 16, and so on up to the largest VM the host takes |
 
-- A [mid-step](/reference/glossary/#mid-step) gives more CPU without more
-  memory. Between two sizes of N and 2N vCPUs, from the 2-vCPU size with 2×
-  upward, a mid-step has 2N vCPUs with the N-vCPU size's RAM and disk, where
-  the 2N-vCPU size exists: 4 vCPUs with the RAM of the 2-vCPU size that has
-  2×, 8 vCPUs with the 4-vCPU size's, and so on.
-- A host whose largest VM has 1 vCPU offers three 1-vCPU sizes, with 1, 2 and
-  4 times the smallest one's RAM.
+- A [mid-step](/reference/glossary/#mid-step) between them gives more CPU or
+  more memory:
+  - Twice the vCPUs with the same RAM and disk, from the 2-vCPU size with 2×
+    upward: 4 vCPUs with 2×, 6 vCPUs with 3×, 8 vCPUs with 4×, and so on, up to
+    as many vCPUs as the largest VM has.
+  - 1.5 times the RAM and disk with the same vCPUs, for the first three sizes:
+    1 vCPU with ⅜ and with ¾, and 2 vCPUs with 1½. Not every host offers these
+    yet.
+- A host whose largest VM has 1 vCPU offers 1 vCPU with ¼, ½ and 1, and the
+  mid-steps with ⅜ and ¾.
 - A size with less than the platform's least RAM for a VM, currently 1 GiB,
   is offered as a [container instance](#renting-a-container-instance) only,
   from 256 MiB of RAM: a host with less than 4 GiB of RAM per hardware thread
@@ -282,10 +287,10 @@ one before:
 
 ### How a size is priced
 
-- Its base price follows its RAM; a mid-step's is 1.5 times that of the size
-  with the same RAM.
-- The price at full CPU use follows the number of vCPUs alone, so a
-  mid-step's is that of the next size.
+- Its base price follows its RAM. A mid-step with twice the vCPUs costs 1.25
+  times as much as the size with the same RAM.
+- The price at full CPU use follows the number of vCPUs alone, whatever the
+  RAM.
 - With `--json` an offering also carries `cpu_tier`, how the platform
   accounts for what a vCPU reserves.
 

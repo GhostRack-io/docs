@@ -111,10 +111,10 @@ An instance's vCPUs, RAM and disk. Every host offers one ladder of sizes. See
 
 ### Mid-step
 
-A size for more CPU without more memory. Between two sizes of N and 2N vCPUs,
-from the larger 2-vCPU size upward, a mid-step has 2N vCPUs with the N-vCPU
-size's RAM and disk, where the 2N-vCPU size exists: 4 vCPUs with the larger
-2-vCPU size's RAM, 8 vCPUs with the 4-vCPU size's, and so on. See
+A size on the same CPU cores as the one before it. It has either twice the
+vCPUs for 1.25 times the base price, such as 4 vCPUs with the larger 2-vCPU
+size's RAM and disk, or 1.5 times the RAM and disk for 1.5 times the base
+price, such as 1 vCPU with 3 GiB after 1 vCPU with 2 GiB. See
 [Sizes](/using/rent/#sizes).
 
 ### Home host
