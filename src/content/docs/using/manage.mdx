@@ -497,6 +497,16 @@ first. Each key `ssh` offers that the console does not take costs a second,
 so with many keys in your SSH agent it helps to name the saved one with
 `-o IdentitiesOnly=yes -i ~/.ssh/<KEY>`.
 
+An `ssh-mldsa44-ed25519` key that `ssh` offers ends the connection before your
+other keys are tried. `ghost instance console` never offers one. If you have
+such a key in your SSH agent or `~/.ssh`, these lines in `~/.ssh/config` keep
+plain `ssh` from offering it on either step:
+
+```text
+Host console.ghostrack.io <INSTANCE_UUID>
+    PubkeyAcceptedAlgorithms -ssh-mldsa44-ed25519
+```
+
 A host whose provider has not updated its agent yet does not open its
 console: the connection says the host's agent needs an update.
 
