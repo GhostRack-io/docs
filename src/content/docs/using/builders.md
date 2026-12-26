@@ -29,11 +29,23 @@ without one, a lease takes the newest. A lease boots the build it pinned.
 
 ## Build and fetch an artifact
 
-Choose a tier (`2k`, `4k`, `8k`, `16k` or `32k`) and a wall time in
-seconds (1–43,200). The clock starts when the lease is accepted, including
-time spent provisioning. The host stops the builder at the deadline even
-if it cannot reach GhostRack. Early deletion or key revocation disconnects
-SSH when the host or gateway applies the change.
+Choose a tier (`2k`, `4k`, `8k`, `12k`, `16k`, `24k` or `32k`) and a wall
+time in seconds (1–43,200). The clock starts when the lease is accepted,
+including time spent provisioning. The host stops the builder at the
+deadline even if it cannot reach GhostRack. Early deletion or key revocation
+disconnects SSH when the host or gateway applies the change.
+
+A builder has at least the CPU score, RAM and disk of its tier:
+
+| Tier | CPU score | Most vCPUs | RAM | Disk | Most an hour |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `2k` | 2,000 | 2 | 2.5 GiB | 20 GiB | $0.02 |
+| `4k` | 4,000 | 4 | 5 GiB | 30 GiB | $0.05 |
+| `8k` | 8,000 | 8 | 10 GiB | 50 GiB | $0.10 |
+| `12k` | 12,000 | 12 | 15 GiB | 60 GiB | $0.15 |
+| `16k` | 16,000 | 16 | 20 GiB | 80 GiB | $0.25 |
+| `24k` | 24,000 | 24 | 30 GiB | 100 GiB | $0.35 |
+| `32k` | 32,000 | 32 | 40 GiB | 120 GiB | $0.50 |
 
 ```sh
 lease=$(ghost builder start --kind native --image rocky-9 --tier 4k \
