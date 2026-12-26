@@ -213,7 +213,8 @@ it as `job_id`. Common codes:
 | `rate_limited` | Too many requests from your address; you can try again after the seconds in `Retry-After`. |
 | `instance_provisioning` | The instance is still being created, reinstalled or redeployed; you can try again once the job in `job_id` has ended. |
 | `operation_in_progress`, `backup_in_progress` | Another job is running on the instance; you can try again once the job in `job_id` has ended. Without a `job_id`, the instance changed state during the request, and you can retry it. |
-| `instance_stopped` | A stopped instance cannot be rebooted or reset; you can start it instead. |
+| `instance_stopped` | A stopped instance cannot be rebooted, reset or paused; you can start it instead. |
+| `pause_unsupported` | This instance cannot be paused. |
 | `instance_failed` | The instance's creation or last reinstall failed; you can reinstall or delete it, as the message says. |
 | `instance_deleting`, `instance_deleted` | The instance is being or has been deleted. |
 | `not_home_instance` | Gateway commands apply only to home instances. |

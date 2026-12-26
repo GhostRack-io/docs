@@ -323,8 +323,9 @@ ghost instance tag redundant web off
 <TabItem label="Website">
 
 The power buttons, in the instance's header above every tab, follow its
-state: **Stop**, **Reboot** and **Reset** while it runs, **Start** while it is
-stopped.
+state: **Pause**, **Stop**, **Reboot** and **Reset** while it runs, **Resume**
+and **Stop** while it is paused, **Start** while it is stopped. **Pause** shows
+only on an instance that can be paused.
 
 </TabItem>
 <TabItem label="ghost">
@@ -334,6 +335,7 @@ ghost instance power <INSTANCE_UUID> stopped --wait
 ghost instance power <INSTANCE_UUID> running --wait
 ghost instance power <INSTANCE_UUID> reboot --wait
 ghost instance power <INSTANCE_UUID> reset --wait
+ghost instance power <INSTANCE_UUID> paused --wait
 ```
 
 </TabItem>
@@ -349,13 +351,15 @@ A stopped instance is still billed; see
 | Stop (`stopped`) | Asks the instance's operating system to shut down, again every five seconds while it runs, and forces it off if it has not after two minutes |
 | Reboot (`reboot`) | Does the same and starts the instance again, keeping its address, so an instance whose system ignores the request is rebooted all the same, up to about two minutes later. It finishes once the operating system starts, which can be a little before SSH answers |
 | Reset (`reset`) | Forces the instance off at once, without asking it, as a reset button does, and starts it again like a reboot |
-| Start (`running`) | Starts a stopped instance |
+| Start or Resume (`running`) | Starts a stopped instance, or resumes a paused one |
+| Pause (`paused`) | Halts a running instance and keeps its memory |
 
 - A reset is the way to recover an instance that hangs.
 - An instance that starts no operating system within five minutes fails the
   reboot or reset with `guest_boot_timeout`, and keeps running.
-- An instance that is paused, or that never got as far as starting its operating
-  system, cannot act on the request and is forced off at once.
+- An instance its host has suspended, for example on a disk error, or that never
+  got as far as starting its operating system, cannot act on the request and is
+  forced off at once.
 - A stopped instance cannot be rebooted or reset: GhostRack answers the
   request with `instance_stopped`.
 - When its host's provider raises the RAM per hardware thread, the instance gets the
@@ -367,10 +371,28 @@ Whatever the instance's system had not written to its disk is lost in a
 reset.
 :::
 
+### Pause
+
+A paused instance stops using CPU and keeps its memory. Resume it and its
+programs go on where they were.
+
+- It is billed as a [stopped instance](/start/pricing/#while-an-instance-exists).
+- Incoming traffic is dropped and open connections end, as for a stop.
+- A restart of its host loses the memory and leaves the instance stopped.
+- An action that restarts the instance, such as a move, reinstall, rescue boot
+  or restore, shuts it down first, and the memory is lost.
+- A VM without the guest agent corrects its clock by its own time
+  synchronisation.
+
+Backups, snapshots and the console work on a paused instance as on a running
+one, and leave it paused. A pause is refused with `pause_unsupported` for an
+instance that cannot be paused.
+
 ### A state the instance is in already
 
 Asking for the state an instance is in already, `running` for a running
-instance or `stopped` for a stopped one, sends nothing to the host: the answer
+instance, `stopped` for a stopped one or `paused` for a paused one, sends
+nothing to the host: the answer
 is a job that has already succeeded, whose result says `changed: false`, and
 `--wait` returns at once.
 
