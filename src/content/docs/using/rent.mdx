@@ -481,6 +481,13 @@ A creation needs at least one SSH public key. Keys saved on your
   `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`,
   `sk-ssh-ed25519@openssh.com`, or `sk-ecdsa-sha2-nistp256@openssh.com`; DSA
   keys and certificates are not accepted.
+- An `ssh-mldsa44-ed25519` key is accepted by images whose SSH server takes
+  it, OpenSSH 10.6 or later. The website shows which of your keys an image
+  accepts, and `ghost catalog images --json` lists it under
+  `extra_ssh_key_types`. A saved key of this type is left out of a system
+  that does not accept it, as long as another of your keys is installed.
+  [The live console](/using/manage/#the-live-console) and the
+  [rescue system](/using/manage/#rescue-boot) do not take it.
 - Only public keys, such as the `.pub` file, are accepted: `ghost` turns a
   private key down before it sends anything, and so do the website's forms.
   The one-line public key from the `.pub` file is what to paste.

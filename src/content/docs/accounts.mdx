@@ -374,9 +374,13 @@ under a label, for new instances. The website's **Account** page lists them
 as "SSH keys". So does the desktop app's **Account** page.
 
 - `ghost instance create` and `ghost instance reinstall` install every saved
-  key unless `--ssh-key` or `--ssh-key-file` names the keys.
+  key the image accepts unless `--ssh-key` or `--ssh-key-file` names the
+  keys.
 - The website offers the saved keys, checked, beside the key field when you
   rent or reinstall.
+- An `ssh-mldsa44-ed25519` key is for instances only, on
+  [images that accept it](/using/rent/#ssh-keys): the live console takes your
+  other saved keys.
 - An instance keeps the keys it was made with; changing the saved keys later
   changes no instance.
 - Adding or removing a saved key is signed with your account key, as the
