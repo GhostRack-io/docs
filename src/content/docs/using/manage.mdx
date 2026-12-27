@@ -1094,7 +1094,8 @@ ghost instance create --offering '<OFFERING_ID>' --clone <INSTANCE> --wait
 
 - `mesh-hosts` lists the hosts that can take a clone now, with the path a
   copy to each takes (LAN mesh or Internet); an offering on one of them, with
-  a root disk at least the instance's, places the clone there.
+  a root disk at least the instance's or [a smaller one](#copying-onto-a-smaller-disk)
+  the data fits, places the clone there.
 - A running instance is copied from a snapshot, as a backup reads it, and
   keeps running; a stopped one is copied as it is.
 - The clone keeps the system's users and SSH keys, as an instance from a
@@ -1120,6 +1121,29 @@ ghost instance create --offering '<OFFERING_ID>' --clone <INSTANCE> --wait
 - Moves stay within the LAN mesh: only a clone goes to any host.
 - While the copy runs, the instance cannot be started, stopped, backed up,
   restored, upgraded, reinstalled or deleted.
+
+### Copying onto a smaller disk
+
+A clone, a move and a new instance from a backup can have a smaller root disk
+than the source: the host shrinks the copy before the new instance starts.
+The offering's page and `ghost` show what the disk shrinks to.
+
+- The data fits when it takes at most 90 % of the new disk, less its snapshot
+  space, and the disk is at least the image's minimum. The offerings listed
+  for the copy are those it fits.
+- The disk used is measured about once an hour. Files deleted in the instance
+  count until its filesystems are trimmed; `fstrim -a` in the instance frees
+  them.
+- The root filesystem can be ext4, XFS or Btrfs on a single device, as the
+  last partition of a GPT disk, as the last primary partition of an MBR disk,
+  or on the whole disk. Every Linux image GhostRack provides for x86-64 is one
+  of these.
+- LVM inside the guest, an encrypted disk, a filesystem with errors and
+  FreeBSD or OpenBSD systems cannot be shrunk. These need a disk as large as
+  the source's.
+- A copy that cannot be shrunk fails with the reason and refunds its charges.
+  The source stays as it was; a move starts it again if it was running.
+- Restoring a backup over an existing instance never shrinks the disk.
 
 ## Moving to another host of the LAN mesh
 
@@ -1151,8 +1175,9 @@ ghost instance move <INSTANCE> --offering '<OFFERING_ID>' [--host same|other] [-
   percentage or `--snapshot-space-size SIZE` for a fixed size, such as
   `4GiB`. **Snapshot space** under **Advanced** on the offering's page sets
   a percentage. Both options accept 0 to disable the reserve.
-- The new root disk must hold the source guest's disk and any
-  snapshot reserve the move names. **Disk**, or `--disk` with `ghost`, takes a
+- The new root disk must hold the source guest's disk, or its data on
+  [a smaller disk](#copying-onto-a-smaller-disk), and any snapshot reserve the
+  move names. **Disk**, or `--disk` with `ghost`, takes a
   [larger one](/using/rent/#a-larger-disk). The new instance pays the offering's
   price from the move on, with a creation and
   a balance hold as any new instance; the address's and the gateway's
