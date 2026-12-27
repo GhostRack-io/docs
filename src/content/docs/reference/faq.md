@@ -70,8 +70,9 @@ either way, as the
 
 Capacity starts with the Shared IP, whose price is the lowest for a small
 instance. Choose **Dedicated IP** in the **Address** filter on **Capacity**
-for an address of the instance's own, and on a cloud host rent without
-`--gateway-tier`. See
+for an address of the instance's own. With `ghost instance create`, give
+`--gateway-tier dedicated-ip` on a cloud host, or `--gateway-tier
+dedicated-ipv4` on a home host. See
 [Kinds of public address](/using/networking/#kinds-of-public-address).
 
 ### My VPN inside a home instance stalls

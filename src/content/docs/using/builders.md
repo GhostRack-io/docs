@@ -29,15 +29,30 @@ without one, a lease takes the newest. A lease boots the build it pinned.
 
 ## Build and fetch an artifact
 
-Choose a tier (`2k`, `4k`, `8k`, `16k` or `32k`) and a wall time in
-seconds (1–43,200). The clock starts when the lease is accepted, including
-time spent provisioning. The host stops the builder at the deadline even
-if it cannot reach GhostRack. Early deletion or key revocation disconnects
+Choose a tier (`2k`, `4k`, `8k`, `12k`, `16k`, `24k` or `32k`) and a time
+limit with `--max-time`, such as `90s`, `15m` or `2h`, or a number of minutes,
+up to 12 hours. The clock starts when the lease is accepted, including time
+spent provisioning. The host stops the builder at the deadline even if it
+cannot reach GhostRack. Early deletion or key revocation disconnects
 SSH when the host or gateway applies the change.
+
+A builder has at least the CPU score, RAM and disk of its tier:
+
+| Tier | CPU score | RAM | Disk | Most an hour |
+| --- | ---: | ---: | ---: | ---: |
+| `2k` | 2,000 | 3 GiB | 20 GiB | $0.03 |
+| `4k` | 4,000 | 5 GiB | 30 GiB | $0.05 |
+| `8k` | 8,000 | 10 GiB | 50 GiB | $0.10 |
+| `12k` | 12,000 | 14 GiB | 60 GiB | $0.15 |
+| `16k` | 16,000 | 20 GiB | 80 GiB | $0.25 |
+| `24k` | 24,000 | 28 GiB | 100 GiB | $0.40 |
+| `32k` | 32,000 | 42 GiB | 120 GiB | $0.60 |
+
+Sizes with many slow vCPUs are left out, even when their score is high enough.
 
 ```sh
 lease=$(ghost builder start --kind native --image rocky-9 --tier 4k \
-  --duration 900 --ssh-key-file ~/.ssh/id_ed25519.pub \
+  --max-time 15m --ssh-key-file ~/.ssh/id_ed25519.pub \
   --idempotency-key "$BUILD_REQUEST_ID" --json | jq -er .id)
 ghost builder get "$lease" --wait 300
 ```
@@ -60,6 +75,53 @@ ghost ghostd get "builder:$lease" /workspace/hello ./hello &&
 
 Use `ghost builder connect "$lease"` for a shell. Add `-i FILE` to select a
 specific private key with connect, `ghost x`, or the file commands.
+
+## Run one command
+
+`ghost builder run` starts a builder, runs one command on it over SSH and
+deletes it. It takes the same options as `start`, and `--max-time` is 2 hours
+unless you set it.
+
+```sh
+ghost builder run --kind native --image debian-13 --tier 2k \
+  --ssh-key-file ~/.ssh/id_ed25519.pub -- uname -a
+```
+
+The command's output is on standard output, and your standard input goes to
+it, so you can pipe an archive in. Ghost's own messages, including the lease
+ID and the deletion, go to standard error. The exit code is the command's.
+Ghost's own errors exit with 255.
+
+As with `ssh`, the words after `--` are joined with spaces and read again by
+the builder's shell. Quote a whole command line, such as
+`-- 'cd /workspace && make'`.
+
+In a terminal, Ctrl+C goes to the command on the builder, and OpenSSH's `~.`
+ends the session. When Ghost itself is interrupted, it deletes the lease and
+exits with 128 plus the signal's number. If it cannot delete the lease, it
+prints the `ghost builder delete` command to run. The time limit ends the
+lease in any case.
+
+## Choose providers and places
+
+`start` and `run` take `--provider` and `--location` for that one lease. Repeat
+a flag or separate values with commas. A builder matches any provider and any
+location you name, and both lists apply.
+
+`--provider` takes a provider's alias, such as `gh-abcdefgh`, or its ID. An
+alias is found while the provider has something on sale, so use the ID
+otherwise. `--location` takes a location code such as `eu-fra`, a country code
+such as `DE`, or a continent: `africa`, `antarctica`, `asia`, `europe` (or
+`EU`), `north-america`, `oceania` or `south-america`. `NA`, `SA`, `AF` and
+`AS` are countries.
+
+```sh
+ghost builder run --kind native --image debian-13 --tier 4k \
+  --location europe --ssh-key-file ~/.ssh/id_ed25519.pub -- nproc
+```
+
+When no builder matches at the moment, the request is refused at once and
+nothing is charged. A later try can succeed.
 
 ## Usage and charges
 

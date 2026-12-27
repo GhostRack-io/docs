@@ -202,6 +202,20 @@ The branch or tag does not need to be listed in `on.branches` or `on.tags`.
 
 Your account pays for builder time and metered network traffic for this
 run. You can choose a builder tier with `--tier`. The default is `4k`.
+`--max-time` sets the run's time limit, such as `30m` or `2h`, up to 12 hours,
+in place of the CI file's timeout. `--provider` and `--location` choose where
+this run's builder is. `--provider` takes a provider's alias, such as
+`gh-abcdefgh`, or its ID. An alias is found while the provider has something
+on sale, so use the ID otherwise. `--location` takes a location code such as
+`eu-fra`, a country code such as `DE`, or a continent: `africa`, `antarctica`,
+`asia`, `europe` (or `EU`), `north-america`, `oceania` or `south-america`.
+`NA`, `SA`, `AF` and `AS` are countries. Repeat a flag or separate values with
+commas. When no builder matches at the moment, the run is refused at once.
+
+```sh
+ghost radicle-ci run "$(rad .)" --location europe --max-time 30m
+```
+
 The command returns a run ID and a results link that opens once the CI
 node verifies the repository and workflow.
 
@@ -228,19 +242,20 @@ GhostRack selects one funded, eligible plan at the highest available tier.
 If several qualify at that tier, it chooses among them at random. When no
 paid plan qualifies, an eligible public run can use the free pool.
 
-The 32k tier requires an estimated CPU score of 32,000 or higher, at most
-32 vCPUs, at least 40 GiB of RAM and 120 GiB of total disk. Builder time
-for this tier costs up to $0.50 per hour.
+The [builder tiers](/using/builders/#build-and-fetch-an-artifact) list each
+tier's CPU score, RAM, disk and highest hourly price.
 
-Use **Trusted providers** to limit which providers can run your account's
-paid CI jobs for this repository, including one-off runs. Leave the list
-empty to use any eligible provider. Changes apply to newly queued runs.
+**Trusted providers** limits which providers can run your account's paid CI
+jobs, in all your repositories and in one-off runs. Open **Radicle CI** and
+select **Change providers**, or use `ghost radicle-ci providers --set
+gh-abcdefgh`. Leave the list empty to use any eligible provider. Changes apply
+to newly queued runs. A one-off run with `--provider` uses that list instead.
 
 Use **Patch public keys** to allow your plan to fund patches. Enter one
 Radicle node ID, `did:key` identifier or OpenSSH Ed25519 public key per line.
 The original patch author and the author of the current revision must both
 be on your plan's list. An empty list limits your plan to default-branch
-pushes and tags. In **Settings**, you can edit the tier, providers, keys, and
+pushes and tags. In **Settings**, you can edit the tier, keys, and
 which branches run. Select **Update** to save. Only a sponsor who runs every
 branch pays for other branches. Use **Disable paid CI** to turn off your plan.
 
@@ -285,7 +300,7 @@ lease or its builder is lost.
 
 When the free pool is available, a public repository with an eligible CI
 file on its default branch can run without paid enablement, subject to
-capacity. By default, each repository can start up to 20 free runs in a
+capacity. By default, each repository can start up to 50 free runs in a
 rolling week.
 
 When the public results site is available, open **Repositories** to search

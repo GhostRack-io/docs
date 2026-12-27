@@ -83,10 +83,8 @@ can run.
 
 The **Address** filter on **Capacity**, and `--ip dedicated|shared` on
 `ghost catalog offerings`, choose which address the list prices, orders by and
-offers. The website starts with the Shared IP, which for a small instance or a
-container is much of the price (a trial-only account gets it chosen by
-default); `ghost` starts with the Dedicated IP, so a
-script keeps the list it had:
+offers. Both start with the Shared IP, as the address is much of the price of a
+small instance or a container:
 
 - **Shared IP** (`shared`) is a range of a shared address's ports. It is where
   **Capacity** starts, and each row's **Rent** link opens its offering with it.
@@ -221,9 +219,8 @@ ghost catalog offerings --min-vcpu 4 --limit 50 --after 3100000.of2_F95QS_EuMsVz
 ```
 
 - Offerings are listed cheapest first by their listed price (the base price
-  plus a home offering's default gateway base price, or with `--ip shared`
-  the Shared IP's). A list holds at most 500 at a time, and `--limit` makes
-  it shorter.
+  plus that of the [address the list is for](#the-ip-filter)). A list holds at
+  most 500 at a time, and `--limit` makes it shorter.
 - When a list comes back full, the CLI says on standard error how to get the
   next one, with the same filters.
 - `--after` takes the last offering's listed price in micro-USD and its ID,
@@ -276,6 +273,23 @@ Every host offers one ladder of sizes:
 - An instance boots with its size's RAM less 64 MiB, which the VM itself uses
   on its host (QEMU and its devices): an offering of 4 GiB gives its instance
   4 GiB less 64 MiB.
+
+### A larger disk
+
+A size can come with a root disk of 2, 3 or 4 times its own where the host has
+disk to spare. **Disk** on the offering's page lists the disks you can rent now,
+each with what it adds a month. Without a choice you get the size's own disk.
+
+- Each further multiple adds about a quarter of the size's price: a size of
+  $10 a month is about $12.50 with twice the disk and $17.50 with four times.
+  A mid-step with more vCPUs adds as much as the size with the same RAM.
+- It is part of the base price, so it is billed by the hour with the rest and
+  counts for the [balance hold](/start/pricing/#the-balance-hold) and for
+  [SLA credits](/start/pricing/#sla-credits).
+- With `ghost`, `--disk` takes a multiple (`2x`, `3x` or `4x`) or a size in
+  whole GiB between the size's own disk and four times it, such as `--disk 100GiB`.
+- While a rental is limited by a trial, its disk can be up to twice the size's own.
+- You can also add one later, when you [resize](/using/manage/#upgrading).
 
 ### Which sizes are listed
 
@@ -454,7 +468,9 @@ ghost instance create \
   --wait
 ```
 
-Home-mode offerings also need a gateway tier:
+The instance gets a Shared IP. `--gateway-tier` chooses
+[another kind of address](/using/networking/#kinds-of-public-address), such as a
+gateway of a home instance's own:
 
 ```sh
 ghost instance create \
