@@ -43,9 +43,9 @@ A builder has at least the CPU score, RAM and disk of its tier:
 | `4k` | 4,000 | 3.5 GiB | 30 GiB | $0.05 |
 | `8k` | 8,000 | 7 GiB | 50 GiB | $0.10 |
 | `12k` | 12,000 | 14 GiB | 60 GiB | $0.15 |
-| `16k` | 16,000 | 14 GiB | 80 GiB | $0.25 |
-| `24k` | 24,000 | 21 GiB | 100 GiB | $0.35 |
-| `32k` | 32,000 | 28 GiB | 120 GiB | $0.50 |
+| `16k` | 16,000 | 21 GiB | 80 GiB | $0.25 |
+| `24k` | 24,000 | 28 GiB | 100 GiB | $0.35 |
+| `32k` | 32,000 | 35 GiB | 120 GiB | $0.50 |
 
 Sizes with many slow vCPUs are left out, even when their score is high enough.
 
