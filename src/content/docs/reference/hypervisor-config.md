@@ -51,8 +51,8 @@ drives. It can also lower a detected class. A directly attached or verified
 hard disk keeps the pool at HDD limits. NVMe is detected from the hardware.
 
 A root pool's `size_limit`, such as `"1000G"`, caps how much of the pool
-GhostRack uses. Guests and the host's reserve take at most this much, and
-files already on its filesystem come beside it. When the limit is below what
+the guests' disks take. What the host keeps for itself and the files already
+on its filesystem come beside it. When the limit is below what
 rentals hold, they keep their disks and nothing new is sold on the pool until
 it is back under the limit. The agent reads it when it starts. Older agents
 do not start with this setting.
