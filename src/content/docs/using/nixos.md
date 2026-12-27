@@ -60,8 +60,8 @@ ghost nixos providers
 ghost nixos providers --clear
 ```
 
-`--provider` replaces the list for one build. A Deploy key can only choose
-providers on the list.
+`--provider` replaces the list for one build. When you have a list, a Deploy
+key can only choose providers on it.
 
 ## Public cache
 

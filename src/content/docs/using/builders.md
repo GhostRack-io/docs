@@ -78,6 +78,10 @@ it, so you can pipe an archive in. Ghost's own messages, including the lease
 ID and the deletion, go to standard error. The exit code is the command's.
 Ghost's own errors exit with 255.
 
+As with `ssh`, the words after `--` are joined with spaces and read again by
+the builder's shell. Quote a whole command line, such as
+`-- 'cd /workspace && make'`.
+
 In a terminal, Ctrl+C goes to the command on the builder, and OpenSSH's `~.`
 ends the session. When Ghost itself is interrupted, it deletes the lease and
 exits with 128 plus the signal's number. If it cannot delete the lease, it
