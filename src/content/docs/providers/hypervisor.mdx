@@ -337,6 +337,11 @@ GhostRack supports two guest root-storage layouts.
   works the need out with `thin_metadata_size` and says how much is missing.
 - The configured thin pool needs to be dedicated to GhostRack and have LVM
   zeroing enabled.
+- A root thin pool needs to take discards (`passdown` or `nopassdown`), which
+  LVM does by default: a [copy onto a smaller disk](/using/manage/#copying-onto-a-smaller-disk)
+  frees the room it no longer needs that way. Setup corrects a pool that
+  ignores them, or shows the command to run, and
+  `lvs -o discards VG/POOL` shows the setting.
 
 **Preallocated file storage** places fallocate-reserved guest images in a
 dedicated filesystem.
