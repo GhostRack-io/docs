@@ -466,7 +466,9 @@ ghost instance create \
   --wait
 ```
 
-Home-mode offerings also need a gateway tier:
+The instance gets a Shared IP. `--gateway-tier` chooses
+[another kind of address](/using/networking/#kinds-of-public-address), such as a
+gateway of a home instance's own:
 
 ```sh
 ghost instance create \

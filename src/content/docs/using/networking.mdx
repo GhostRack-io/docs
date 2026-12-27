@@ -191,11 +191,11 @@ kinds of address.
 
 | Host | Address | What the instance gets | Choose it with |
 | --- | --- | --- | --- |
-| [Cloud host](/reference/glossary/#cloud-host) | [Dedicated IP](/reference/glossary/#dedicated-ip) | A public IPv4 address of its own from the host's provider | No `--gateway-tier` (the default) |
-| Cloud host | Shared IPv4 | A range of the host's address's ports | `--gateway-tier shared-ip` |
+| [Cloud host](/reference/glossary/#cloud-host) | [Dedicated IP](/reference/glossary/#dedicated-ip) | A public IPv4 address of its own from the host's provider | `--gateway-tier dedicated-ip` |
+| Cloud host | Shared IPv4 | A range of the host's address's ports | `--gateway-tier shared-ip` (the default) |
 | [Home host](/reference/glossary/#home-host) | Dedicated IPv4 | Its own address on a shared [gateway](/reference/glossary/#gateway) | `--gateway-tier dedicated-ipv4` |
 | Home host | Dedicated gateway | The address of its own gateway | `--gateway-tier dedicated-gateway` |
-| Home host | Shared IPv4 | A range of a shared gateway's address's ports | `--gateway-tier shared-ip` |
+| Home host | Shared IPv4 | A range of a shared gateway's address's ports | `--gateway-tier shared-ip` (the default) |
 
 What each costs is on [Pricing and billing](/start/pricing/#gateway-charges-of-a-home-instance).
 
@@ -209,9 +209,8 @@ limit is dropped before it reaches the instance.
 
 ## Home instances: gateway tiers
 
-A home instance has a public IPv4 address on a hosted gateway, and
-home offerings require a tier. On the website, a home instance starts with
-Dedicated IPv4 at its default gateway location where available.
+A home instance has a public IPv4 address on a hosted gateway. The website and
+`ghost` start with the Shared IP; the API requires a tier.
 
 | Tier | Gateway | What reaches the instance |
 | --- | --- | --- |
@@ -502,7 +501,7 @@ use **Enable firewall** in the **Firewall** section of the **Settings** tab.
 <TabItem label="ghost">
 
 ```sh
-ghost instance create ... --gateway-tier shared-ip --firewall
+ghost instance create ... --firewall
 ghost instance firewall <INSTANCE_UUID> enable
 ghost instance firewall <INSTANCE_UUID> disable
 ```
@@ -551,8 +550,9 @@ to port 22 and those its app domains use.
   beside **Dedicated IP** when you rent it (in the API, a `shared_ip` price
   among its `network_prices` beside the price without a tier).
 - An offering whose hosts have no address left may list only the Shared IP.
-- `--gateway-tier shared-ip` on such an offering gives the instance a slice
-  of its host's address instead of a Dedicated IP. There is no
+- On such an offering, `ghost instance create` gives the instance a slice
+  of its host's address, and `--gateway-tier dedicated-ip` a Dedicated IP
+  instead. For the shared address there is no
   `--gateway-location`, since its address is its host's.
 - It keeps its address and ports for as long as it exists.
 

@@ -167,8 +167,9 @@ account and rents the instance.
    ghost instance create --offering <OFFERING_ID> --image debian-13 --wait
    ```
 
-   For a `home_gateway` offering, add a gateway tier, such as
-   `--gateway-tier dedicated-ipv4`. Before it creates anything, `ghost` prints
+   The instance gets a Shared IP; `--gateway-tier` chooses
+   [another kind of address](/using/networking/#kinds-of-public-address).
+   Before it creates anything, `ghost` prints
    the creation fee, the balance hold and the prices. The command ends with a
    line on stderr such as `instance ID (HOSTNAME) is running at ADDRESS`.
    [Rent an instance](/using/rent/#renting-an-instance)

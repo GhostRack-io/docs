@@ -259,9 +259,9 @@ The gateway tiers are Shared IPv4, Dedicated IPv4 and Dedicated gateway
 
 - A cloud instance whose provider charges for its public address pays that
   monthly price for as long as the instance is billed.
-- Without `--gateway-tier`, a cloud instance gets a
-  [Dedicated IP](/reference/glossary/#dedicated-ip), at the offering's
-  `address_microusd_per_month`.
+- A cloud instance shares its host's address, at no charge, unless you choose
+  a [Dedicated IP](/reference/glossary/#dedicated-ip) (`--gateway-tier
+  dedicated-ip`), at the offering's `address_microusd_per_month`.
 - A cloud instance's Dedicated IP carries the same one-time
   [setup fee](#gateway-charges-of-a-home-instance) as a home one, beside the
   creation fee. It and that creation fee are paid from your funded balance,
