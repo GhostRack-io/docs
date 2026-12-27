@@ -207,6 +207,44 @@ shown in its details.
 On a shared gateway, traffic for a home instance beyond twice its bandwidth
 limit is dropped before it reaches the instance.
 
+### IPv6
+
+Where its host and network offer it, an instance also gets a public IPv6
+address, at no charge and beside any of the kinds above. It is either one
+address (a /128) or a network (a /80), of which the instance holds the first
+address. Incoming connections are open, so the instance's own firewall
+decides what it accepts, and outgoing mail and SIP are blocked as over IPv4.
+`ghost catalog offerings --ipv6`, and the **IPv6** filter on **Capacity** where
+it shows, list the offerings that have it. A FreeBSD container gets none.
+
+A /128 shares its /64 with other instances, which some blocklists count as one.
+
+An instance that has no IPv6 can be given one where it is available. A running
+instance restarts to take it; a stopped one stays stopped.
+
+<Tabs syncKey="interface">
+<TabItem label="Website">
+
+The instance's **Overview** shows the address as **IPv6** under its IPv4
+address, or an **Add IPv6** button where one is available.
+
+</TabItem>
+<TabItem label="ghost">
+
+```sh
+ghost instance add-ipv6 <INSTANCE_UUID> --wait
+ghost instance get <INSTANCE_UUID>
+```
+
+`instance get` shows the address as `public_ipv6`.
+
+</TabItem>
+</Tabs>
+
+Moving a home instance to another gateway or host can change its IPv6 or take
+it away. The instance then restarts, and the move's notice says so, so update
+your DNS records.
+
 ## Home instances: gateway tiers
 
 A home instance has a public IPv4 address on a hosted gateway. The website and
