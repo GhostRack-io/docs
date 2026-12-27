@@ -37,6 +37,9 @@ database and infrastructure.
 - An instance's creation charge is the same for every size.
 - A [container instance](/using/rent/#renting-a-container-instance) is
   charged as a VM of its size: the same creation fee, hold and prices.
+- A [temporary builder](/using/builders/#usage-and-charges) you start with
+  `ghost builder` carries it once too, when you used the builder. Nix builds
+  and Radicle CI runs carry none.
 - The host creation charge is non-refundable.
 - Each catalog offering lists what creating an instance from it costs besides
   its monthly prices: `instance_creation_charge_microusd` is the one-time
@@ -101,6 +104,8 @@ to cover charges for your current rentals and backups.
 - A request it refuses gets `insufficient_balance` with what it needs, what
   is available and how much of that is protected.
 - Trial credit counts toward the protected balance when it applies.
+- Starting a [temporary builder](/using/builders/#usage-and-charges) always
+  leaves it, also when you have no rentals or backups.
 - If you have a current rental or backup, the
   [host-creation charge](/providers/hypervisor/#the-host-creation-charge)
   leaves your protected balance in cash.
