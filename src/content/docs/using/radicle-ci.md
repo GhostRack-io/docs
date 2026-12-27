@@ -289,8 +289,10 @@ rad patch comment REVISION_ID --message "/ci"
 
 The comment does not accept the patch. Accepting the revision with
 `rad patch review PATCH_ID --revision REVISION_ID --accept` starts it too.
-A subsequent outside revision needs its own comment or approval. A patch
-waiting for approval incurs no charge.
+A subsequent outside revision needs its own comment or approval. A revision
+is started once: after a skipped run, such as at the weekly free-run limit,
+commenting again has no effect, and a new revision with its own `/ci` is what
+starts CI. A patch waiting for approval incurs no charge.
 
 When GhostRack's CI node first fetches a repository, what it already has does
 not run. A new commit or tag runs, and a patch that was open then runs when it
