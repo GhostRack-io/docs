@@ -32,8 +32,8 @@ Where no default is given, you set the value as
 | `image_predownload_rate_bps` | 10 Mbit/s | Their pace while the host has no network test | [Downloads ahead of demand](#downloads-ahead-of-demand) |
 | `security_updates` | `true` | Apply security updates automatically, the kernel and virtualization packages held | [Security updates](#security-updates) |
 | `backup_upload_rate_bps` | 500 Mbit/s on a cloud host, 50 Mbit/s on a home host | The aggregate hosted-backup upload limit, in bit/s | [Backup transfers](#backup-transfers) |
-| `[[file_storage_pools]]` | | A file-backed pool: `external_id`, `kind` (`root` or `backup`), `directory`, optional `storage_class` (root), optional `hardware_raid_level` | [Preparing storage](/providers/hypervisor/#preparing-storage) |
-| `[[lvm_storage_pools]]` | | A thin-LVM pool: `external_id` (`volume_group/thin_pool`), `kind`, optional `storage_class` (root), optional `hardware_raid_level` | [Preparing storage](/providers/hypervisor/#preparing-storage) |
+| `[[file_storage_pools]]` | | A file-backed pool: `external_id`, `kind` (`root` or `backup`), `directory`, optional `storage_class` (root), optional `size_limit` (root), optional `hardware_raid_level` | [Preparing storage](/providers/hypervisor/#preparing-storage) |
+| `[[lvm_storage_pools]]` | | A thin-LVM pool: `external_id` (`volume_group/thin_pool`), `kind`, optional `storage_class` (root), optional `size_limit` (root), optional `hardware_raid_level` | [Preparing storage](/providers/hypervisor/#preparing-storage) |
 
 A host with one capacity profile has exactly one pool with `kind = "root"`.
 A host with several has one per profile, each on drives of its own. The
@@ -49,6 +49,13 @@ A root pool's `storage_class` may be `"ssd"` or `"hdd"`. It sets the media
 used for guest disk I/O limits when a hardware RAID controller hides its
 drives. It can also lower a detected class. A directly attached or verified
 hard disk keeps the pool at HDD limits. NVMe is detected from the hardware.
+
+A root pool's `size_limit`, such as `"1000G"`, caps how much of the pool
+GhostRack uses. Guests and the host's reserve take at most this much, and
+files already on its filesystem come beside it. When the limit is below what
+rentals hold, they keep their disks and nothing new is sold on the pool until
+it is back under the limit. The agent reads it when it starts. Older agents
+do not start with this setting.
 
 A root or backup pool's `hardware_raid_level` describes a controller volume
 whose RAID level the agent cannot identify. Accepted values are `"jbod"`,
