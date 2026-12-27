@@ -125,16 +125,38 @@ nothing is charged. A later try can succeed.
 
 ## Usage and charges
 
-GhostRack reserves balance when the lease is accepted. Compute charges
-start when the builder is ready and SSH access has been verified. Metered
-ingress and egress are charged separately for the lifetime of the builder,
-including setup and teardown, as for Nix builds and Radicle CI runs.
+Compute charges start when the builder is ready and SSH access has been
+verified. With them you pay the
+[creation charge](/start/pricing/#creating-an-instance) of the builder once.
+Metered ingress and egress are charged separately for the lifetime of the
+builder, including setup and teardown, as for Nix builds and Radicle CI runs.
+A builder that never became ready costs nothing.
+
+GhostRack reserves part of your balance when the lease is accepted, so your
+balance decides how many builders you can have at once. `ghost builder tiers`
+shows the amount for each tier, and takes `--provider` and `--location`:
+
+```sh
+ghost builder tiers --location europe
+```
+
+- The amount follows the prices of the builders that match, so it can change
+  from one start to the next. A short time limit can reserve less than the
+  table says
+- Once the builder is ready, what it does not need is back in your balance
+- When the builder is deleted, all of it is back, less what you used. That
+  takes 10 minutes at most after the lease ends
+- A start always leaves your
+  [protected balance](/start/pricing/#the-protected-balance). When your
+  balance is too low, Ghost says how much to add
+- Reserved balance does not pay for the instances you rent. If you run
+  builders beside them, a higher protected balance keeps more for them
 
 The [Builders page](https://ghostrack.io/apps/builders) shows active builds
 and build history. End a CLI build there or with `ghost builder delete`.
 Use `ghost builder get "$lease" --json` for the measured RAM and disk peaks,
-RAM cap and settled compute charge when available. Account → Build keys
-shows settled compute spending for each key.
+RAM cap and settled charge when available. Account → Build keys
+shows settled spending for each key.
 
 The writable root and `/workspace` are encrypted on the provider and
 discarded with the lease. Their disk encryption keys live only in memory.
