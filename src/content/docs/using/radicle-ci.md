@@ -280,11 +280,17 @@ GhostRack checks a delegate's push to the default branch and new or updated
 patches. With paid CI it also checks a delegate's tags and, when a sponsor
 runs every branch, a delegate's pushes to other branches. For the free pool and older paid plans that have yet to save patch
 keys, a patch can run without approval when both its author and its current
-revision's author are delegates. Otherwise a current delegate needs to accept
-that exact revision with
-`rad patch review PATCH_ID --revision REVISION_ID --accept`. A subsequent
-outside revision needs its own approval. A patch waiting for approval
-incurs no charge.
+revision's author are delegates. Otherwise a current delegate can start it with
+a `/ci` comment on that exact revision:
+
+```sh
+rad patch comment REVISION_ID --message "/ci"
+```
+
+The comment does not accept the patch. Accepting the revision with
+`rad patch review PATCH_ID --revision REVISION_ID --accept` starts it too.
+A subsequent outside revision needs its own comment or approval. A patch
+waiting for approval incurs no charge.
 
 When GhostRack's CI node first fetches a repository, what it already has does
 not run. A new commit or tag runs, and a patch that was open then runs when it
