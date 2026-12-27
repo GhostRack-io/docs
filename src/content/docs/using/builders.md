@@ -37,15 +37,18 @@ disconnects SSH when the host or gateway applies the change.
 
 A builder has at least the CPU score, RAM and disk of its tier:
 
-| Tier | CPU score | Most vCPUs | RAM | Disk | Most an hour |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `2k` | 2,000 | 2 | 2.5 GiB | 20 GiB | $0.02 |
-| `4k` | 4,000 | 4 | 5 GiB | 30 GiB | $0.05 |
-| `8k` | 8,000 | 8 | 10 GiB | 50 GiB | $0.10 |
-| `12k` | 12,000 | 12 | 15 GiB | 60 GiB | $0.15 |
-| `16k` | 16,000 | 16 | 20 GiB | 80 GiB | $0.25 |
-| `24k` | 24,000 | 24 | 30 GiB | 100 GiB | $0.35 |
-| `32k` | 32,000 | 32 | 40 GiB | 120 GiB | $0.50 |
+| Tier | CPU score | RAM | Disk | Most an hour |
+| --- | ---: | ---: | ---: | ---: |
+| `2k` | 2,000 | 2.5 GiB | 20 GiB | $0.02 |
+| `4k` | 4,000 | 5 GiB | 30 GiB | $0.05 |
+| `8k` | 8,000 | 10 GiB | 50 GiB | $0.10 |
+| `12k` | 12,000 | 15 GiB | 60 GiB | $0.15 |
+| `16k` | 16,000 | 20 GiB | 80 GiB | $0.25 |
+| `24k` | 24,000 | 30 GiB | 100 GiB | $0.35 |
+| `32k` | 32,000 | 40 GiB | 120 GiB | $0.50 |
+
+At most one vCPU per 1,000 points counts towards the score. A builder can
+have more vCPUs than that.
 
 ```sh
 lease=$(ghost builder start --kind native --image rocky-9 --tier 4k \

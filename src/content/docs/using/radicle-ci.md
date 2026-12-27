@@ -229,7 +229,7 @@ If several qualify at that tier, it chooses among them at random. When no
 paid plan qualifies, an eligible public run can use the free pool.
 
 The [builder tiers](/using/builders/#build-and-fetch-an-artifact) list each
-tier's CPU score, vCPUs, RAM, disk and highest hourly price.
+tier's CPU score, RAM, disk and highest hourly price.
 
 Use **Trusted providers** to limit which providers can run your account's
 paid CI jobs for this repository, including one-off runs. Leave the list
