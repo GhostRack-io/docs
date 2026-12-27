@@ -47,8 +47,7 @@ A builder has at least the CPU score, RAM and disk of its tier:
 | `24k` | 24,000 | 30 GiB | 100 GiB | $0.35 |
 | `32k` | 32,000 | 40 GiB | 120 GiB | $0.50 |
 
-At most one vCPU per 1,000 points counts towards the score. A builder can
-have more vCPUs than that.
+Sizes with many slow vCPUs are left out, even when their score is high enough.
 
 ```sh
 lease=$(ghost builder start --kind native --image rocky-9 --tier 4k \
