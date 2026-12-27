@@ -83,10 +83,8 @@ can run.
 
 The **Address** filter on **Capacity**, and `--ip dedicated|shared` on
 `ghost catalog offerings`, choose which address the list prices, orders by and
-offers. The website starts with the Shared IP, which for a small instance or a
-container is much of the price (a trial-only account gets it chosen by
-default); `ghost` starts with the Dedicated IP, so a
-script keeps the list it had:
+offers. Both start with the Shared IP, as the address is much of the price of a
+small instance or a container:
 
 - **Shared IP** (`shared`) is a range of a shared address's ports. It is where
   **Capacity** starts, and each row's **Rent** link opens its offering with it.
@@ -221,9 +219,8 @@ ghost catalog offerings --min-vcpu 4 --limit 50 --after 3100000.of2_F95QS_EuMsVz
 ```
 
 - Offerings are listed cheapest first by their listed price (the base price
-  plus a home offering's default gateway base price, or with `--ip shared`
-  the Shared IP's). A list holds at most 500 at a time, and `--limit` makes
-  it shorter.
+  plus that of the [address the list is for](#the-ip-filter)). A list holds at
+  most 500 at a time, and `--limit` makes it shorter.
 - When a list comes back full, the CLI says on standard error how to get the
   next one, with the same filters.
 - `--after` takes the last offering's listed price in micro-USD and its ID,
