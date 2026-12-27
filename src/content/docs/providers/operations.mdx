@@ -1133,6 +1133,9 @@ change:
 - A capacity profile's root storage per hardware thread, the primary's
   included, up or down while nothing is rented on its pool.
 
+A root pool's [`size_limit`](/reference/hypervisor-config/) changes without
+`update-capacity`: edit the file and restart the agent.
+
 The machine needs to have what the host sells. GhostRack names what holds a
 change back. Another mode or location needs a new enrollment
 ([below](#retiring-or-re-enrolling-an-empty-host)).
