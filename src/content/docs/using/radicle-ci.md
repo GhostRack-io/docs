@@ -301,7 +301,7 @@ lease or its builder is lost.
 
 When the free pool is available, a public repository with an eligible CI
 file on its default branch can run without paid enablement, subject to
-capacity. By default, each repository can start up to 20 free runs in a
+capacity. By default, each repository can start up to 50 free runs in a
 rolling week.
 
 When the public results site is available, open **Repositories** to search
