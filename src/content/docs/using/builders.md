@@ -143,6 +143,7 @@ ghost builder tiers --location europe
 - The amount follows the prices of the builders that match, so it can change
   from one start to the next. A short time limit can reserve less than the
   table says
+- If you have trial credit, it pays first when it covers the whole reservation
 - Once the builder is ready, what it does not need is back in your balance
 - When the builder is deleted, all of it is back, less what you used. That
   takes 10 minutes at most after the lease ends
