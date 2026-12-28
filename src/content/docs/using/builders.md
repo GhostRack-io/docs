@@ -36,19 +36,21 @@ spent provisioning. The host stops the builder at the deadline even if it
 cannot reach GhostRack. Early deletion or key revocation disconnects
 SSH when the host or gateway applies the change.
 
-A builder has at least the CPU score, RAM and disk of its tier:
+Each tier sets a minimum CPU score, RAM and disk.
 
-| Tier | CPU score | RAM | Disk | Most an hour |
+| Tier | Minimum CPU score | RAM | Disk | Most an hour |
 | --- | ---: | ---: | ---: | ---: |
-| `2k` | 2,000 | 3 GiB | 20 GiB | $0.03 |
-| `4k` | 4,000 | 5 GiB | 30 GiB | $0.05 |
-| `8k` | 8,000 | 10 GiB | 50 GiB | $0.10 |
-| `12k` | 12,000 | 14 GiB | 60 GiB | $0.15 |
-| `16k` | 16,000 | 20 GiB | 80 GiB | $0.25 |
-| `24k` | 24,000 | 28 GiB | 100 GiB | $0.40 |
-| `32k` | 32,000 | 42 GiB | 120 GiB | $0.60 |
+| `2k` | 1,200 | 3 GiB | 20 GiB | $0.03 |
+| `4k` | 2,400 | 5 GiB | 30 GiB | $0.05 |
+| `8k` | 4,800 | 10 GiB | 50 GiB | $0.10 |
+| `12k` | 7,200 | 14 GiB | 60 GiB | $0.15 |
+| `16k` | 9,600 | 20 GiB | 80 GiB | $0.25 |
+| `24k` | 14,400 | 28 GiB | 100 GiB | $0.40 |
+| `32k` | 19,200 | 42 GiB | 120 GiB | $0.60 |
 
-Sizes with many slow vCPUs are left out, even when their score is high enough.
+The minimums shown are 60% of the nominal tier scores. The per-vCPU minimum
+also applies. Placement prefers the cheapest eligible offering up to 110% of
+the nominal score, then the smallest overshoot if none has room.
 
 ```sh
 lease=$(ghost builder start --kind native --image rocky-9 --tier 4k \
