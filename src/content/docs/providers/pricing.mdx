@@ -43,22 +43,25 @@ You choose two settings, and every size is derived from them:
   one for each [capacity profile](/providers/operations/#add-a-capacity-profile))
 
 Each size reserves a number of your hardware threads and gets R and D for
-each of them. Your host offers one ladder of sizes, each with twice the RAM
-and the disk of the one before:
+each of them. Your host offers one ladder of sizes:
 
 - One size with 1 vCPU for container instances only
-- Two sizes with 1 vCPU
-- Two sizes with 2 vCPUs
-- Then 4, 8, 16 vCPUs and so on, each reserving as many threads as it has
-  vCPUs
+- 1 vCPU on ¼ and on ½ of a thread
+- 2 vCPUs on one thread and on two
+- Then 3, 4, 6, 8, 12, 16 vCPUs and so on, each reserving as many threads as
+  it has vCPUs
 
-The last size has `cpu_core_limit_per_numa_node` vCPUs, a power of two or
-not. No VM has more, and every VM remains within one NUMA node.
+The last size has `cpu_core_limit_per_numa_node` vCPUs, whatever that is. No
+VM has more, and every VM remains within one NUMA node.
 
-A [mid-step](/reference/glossary/#mid-step) is a size for a guest that needs
-more CPU but not more memory. Between two sizes of N and 2N vCPUs, from the
-larger 2-vCPU size up, a mid-step has 2N vCPUs with the RAM and disk of the
-N-vCPU size, where the 2N-vCPU size exists.
+A [mid-step](/reference/glossary/#mid-step) is a size on the same threads as
+the one before it. There are two kinds:
+
+- **More CPU:** from the larger 2-vCPU size up, the size after the one with N
+  vCPUs has 2N vCPUs with the same RAM and disk, where the limit allows 2N
+- **More RAM and disk:** after each of the three sizes on ¼, ½ and one thread,
+  one has the same vCPUs with 1.5 times the RAM and disk. Your host offers
+  these once its agent is up to date
 
 ### The ladder of an example host
 
@@ -71,14 +74,22 @@ what one thread earns, which is what you set per vCPU.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1† | ⅛ | R/8 | D/8 | 512 MiB | 8 GiB | 0.125 |
 | 1 | ¼ | R/4 | D/4 | 1 GiB | 16 GiB | 0.25 |
-| 1 | ½ | R/2 | D/2 | 2 GiB | 32 GiB | 0.5 |
-| 2 | 1 | R | D | 4 GiB | 64 GiB | 1 |
-| 2 | 2 | 2R | 2D | 8 GiB | 128 GiB | 2 |
-| 4, mid-step | 2 | 2R | 2D | 8 GiB | 128 GiB | 3 |
-| 4 | 4 | 4R | 4D | 16 GiB | 256 GiB | 4 |
-| 8, mid-step | 4 | 4R | 4D | 16 GiB | 256 GiB | 6 |
-| 8 | 8 | 8R | 8D | 32 GiB | 512 GiB | 8 |
-| 16, mid-step | 8 | 8R | 8D | 32 GiB | 512 GiB | 12 |
+| 1, mid-step | ¼ | 3R/8 | 3D/8 | 1.5 GiB | 24 GiB | 0.375 |
+| 1 | ½ | R/2 | D/2 | 2 GiB | 32 GiB | 0.5 |
+| 1, mid-step | ½ | 3R/4 | 3D/4 | 3 GiB | 48 GiB | 0.75 |
+| 2 | 1 | R | D | 4 GiB | 64 GiB | 1 |
+| 2, mid-step | 1 | 3R/2 | 3D/2 | 6 GiB | 96 GiB | 1.5 |
+| 2 | 2 | 2R | 2D | 8 GiB | 128 GiB | 2 |
+| 4, mid-step | 2 | 2R | 2D | 8 GiB | 128 GiB | 2.5 |
+| 3 | 3 | 3R | 3D | 12 GiB | 192 GiB | 3 |
+| 6, mid-step | 3 | 3R | 3D | 12 GiB | 192 GiB | 3.75 |
+| 4 | 4 | 4R | 4D | 16 GiB | 256 GiB | 4 |
+| 8, mid-step | 4 | 4R | 4D | 16 GiB | 256 GiB | 5 |
+| 6 | 6 | 6R | 6D | 24 GiB | 384 GiB | 6 |
+| 12, mid-step | 6 | 6R | 6D | 24 GiB | 384 GiB | 7.5 |
+| 8 | 8 | 8R | 8D | 32 GiB | 512 GiB | 8 |
+| 16, mid-step | 8 | 8R | 8D | 32 GiB | 512 GiB | 10 |
+| 12 | 12 | 12R | 12D | 48 GiB | 768 GiB | 12 |
 | 16 | 16 | 16R | 16D | 64 GiB | 1 TiB | 16 |
 
 † For container instances only.
@@ -99,10 +110,12 @@ Under contention, each guest gets CPU in proportion to the threads it
 reserves; on an idle host it can use all of its vCPUs. With more NUMA nodes
 the host sells more of these sizes, not larger ones.
 
-A VM weighs on the host's scheduler in proportion to its RAM. A mid-step
-weighs as much as the size with the same RAM, the 4-vCPU mid-step as much as
-the larger 2-vCPU size. A node holds as many VMs as their CPU shares allow,
-each with its size's RAM, 64 MiB of which is the VM's own overhead;
+A VM weighs on the host's scheduler in proportion to the threads it reserves.
+A mid-step weighs as much as the size before it, the 4-vCPU mid-step as much
+as the larger 2-vCPU size. A node holds as many VMs as their CPU shares, RAM
+and disk allow. Mid-steps with more RAM can use up a host's RAM or disk before
+its threads, and their price pays for that. A VM has its size's RAM, 64 MiB of
+which is the VM's own overhead;
 [How much RAM the host needs](/providers/hypervisor/#how-much-ram-the-host-needs)
 says what RAM a host needs for them.
 
@@ -121,12 +134,12 @@ is not offered, so the ladder starts higher.
 - A host with less than 4 GiB of RAM per hardware thread does not offer the
   smallest 1-vCPU size, and one with less than 2 GiB not the second one
   either.
-- With `memory_bytes_per_cpu_core = "1.5G"` the two 1-vCPU sizes would have
-  384 MiB and 768 MiB, and the smallest VM the host offers is the first
-  2-vCPU size, with 1.5 GiB.
+- With `memory_bytes_per_cpu_core = "1.5G"` the 1-vCPU sizes on ¼ and ½ of a
+  thread would have 384 MiB and 768 MiB, and the smallest VM the host offers is
+  the 1-vCPU mid-step after them, with 1.125 GiB.
 - With `root_storage_bytes_per_cpu_core = "25G"` the smallest 1-vCPU size
-  would have 6.25 GiB of disk, and the smallest VM is the second 1-vCPU size,
-  with 12.5 GiB.
+  would have 6.25 GiB of disk, and the smallest VM is the mid-step after it,
+  with 9.375 GiB.
 
 The larger sizes are not affected, and VMs that run keep their size when a
 minimum changes.
@@ -152,8 +165,9 @@ full RAM and disk per hardware thread, as the sizes that are not mid-steps from 
 larger 2-vCPU size up have it.
 
 - A size's compute earnings follow its RAM, as the table above shows.
-- A mid-step earns 1.5 times the size with the same RAM, halfway between that
-  size and the next.
+- A mid-step with more CPU earns 1.25 times as much as the size before it.
+- A mid-step with more RAM and disk earns 1.5 times as much, like the RAM and
+  disk it has.
 - Each rental earns its size's share of the compute earnings.
 - Only the final price of each size is rounded down, to a whole
   micro-dollar.
@@ -185,8 +199,8 @@ count for every profile.
 
 Only the compute part scales with CPU utilization. At full CPU use a VM
 earns 1.5× the compute earnings of as many vCPUs at your price per vCPU as it
-has. The sizes with less than the host's full RAM per thread (both 1-vCPU
-sizes, the 2-vCPU size with the least RAM, and the mid-steps) therefore earn
+has. The sizes with more vCPUs than reserved threads (all 1-vCPU sizes, the
+2-vCPU sizes on one thread, and the mid-steps) therefore earn
 less only below full CPU use.
 
 A home VM's gateway is paid for separately by its renter and is not affected
