@@ -41,7 +41,7 @@ Each tier sets a minimum CPU score, RAM and disk.
 | Tier | Minimum CPU score | RAM | Disk | Most an hour |
 | --- | ---: | ---: | ---: | ---: |
 | `2k` | 1,200 | 3 GiB | 20 GiB | $0.03 |
-| `4k` | 2,400 | 5 GiB | 30 GiB | $0.05 |
+| `4k` | 2,400 | 5 GiB | 25 GiB | $0.05 |
 | `8k` | 4,800 | 10 GiB | 50 GiB | $0.10 |
 | `12k` | 7,200 | 14 GiB | 60 GiB | $0.15 |
 | `16k` | 9,600 | 20 GiB | 80 GiB | $0.25 |
@@ -49,7 +49,7 @@ Each tier sets a minimum CPU score, RAM and disk.
 | `32k` | 19,200 | 42 GiB | 120 GiB | $0.60 |
 
 The minimums shown are 60% of the nominal tier scores. The per-vCPU minimum
-also applies. Placement prefers the cheapest eligible offering up to 110% of
+also applies. Placement prefers the cheapest eligible offering up to 250% of
 the nominal score, then the smallest overshoot if none has room.
 
 ```sh
