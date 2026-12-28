@@ -15,6 +15,12 @@ references such as `github:org/repo` are fetched by the builder.
 
 ## Rent a Radicle Node
 
+A Radicle Node hosts public Radicle repositories on your server and syncs
+them with other nodes. Your node starts empty. It only seeds the repositories
+you choose. If a repository is already available on Radicle, you can seed
+it from your rental without running a local node. GitHub mirroring requires
+separate setup.
+
 Open an offering, then select **Template** under **Instance type** and choose
 **Radicle Node**. Add your SSH keys and choose the network as you would for any
 rental. You can also rent from the CLI.
@@ -33,6 +39,8 @@ New targets start with a daily cap of 100 builds triggered by updates.
 
 After the first deployment succeeds, use the **Radicle Node** section on
 the instance Overview to connect over SSH and seed a public repository.
+Copy its repository ID from the [Radicle explorer](https://radicle.ghostrack.io/)
+and replace the example ID in the commands. Verify its refs after it syncs.
 The section also shows the node's public endpoint. A shared IPv4 rental
 forwards a slot in its public range to port 8776 when it is created. See
 **Settings** for the current port mapping and to change it.
