@@ -344,10 +344,10 @@ For example, `/runs/<run-id>/log?step=2` reads step 2, and
 The paying account can read its own runs and logs, including private runs,
 and view its charges in GhostRack. A repository with a paid enablement
 publishes a job on each commit it runs for Radicle followers, with a link
-to the run page. Other repositories publish none. The job carries no build
-logs. In any public repository, a run started by hand also shows on Radicle once
-its steps pass or fail, whoever paid for it. A patch that waits for a delegate's
-approval shows no result there.
+to the run page. Other repositories publish none for their automatic runs.
+The job carries no build logs. In any public repository, a run started by hand
+also shows on Radicle once its steps pass or fail, whoever paid for it. A patch
+that waits for a delegate's approval shows no result there.
 
 ## Source and builder access
 
