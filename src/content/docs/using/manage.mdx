@@ -1000,8 +1000,11 @@ ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --downgrade --ye
 
 The first command lists sizes, prices and reservation changes. The other
 commands choose an upgrade or, with `--downgrade`, a same-disk downgrade.
-Add `--disk` for a [larger disk](/using/rent/#a-larger-disk), such as
-`--disk 2x` or `--disk 100GiB`.
+Add `--disk` for a [smaller or larger disk](/using/rent/#a-smaller-or-larger-disk), such as
+`--disk 2x` or `--disk 30GiB`. Use `--downgrade` with an explicit disk to
+shrink it. Each resize prices the final disk against the new size's
+standard disk. Changes to compute and disk in opposite directions take
+two resizes.
 Without `--yes`, the command previews the change. If the quote moves a
 trial hold to cash, include `--max-trial-hold-transfer-microusd <quoted amount>`
 with `--yes` to authorize the quoted amount.
@@ -1014,7 +1017,7 @@ A downgrade takes a size with fewer vCPUs or less RAM. It keeps the root
 disk the same size and cannot increase reserved cores, vCPUs or RAM. For
 example, a [mid-step](/reference/glossary/#mid-step) with more vCPUs can go
 back to the preceding size with the same RAM and disk.
-**Disk** shows the [larger disks](/using/rent/#a-larger-disk) the host has room
+**Disk** shows the [smaller and larger disks](/using/rent/#a-smaller-or-larger-disk) the host has room
 for with the size you choose. Your current size is in the list as well when it
 can take one, so you can add disk without changing vCPUs or RAM. A disk only
 grows. A resize of the vCPUs and RAM keeps the disk you have, and what it
@@ -1178,7 +1181,7 @@ ghost instance move <INSTANCE> --offering '<OFFERING_ID>' [--host same|other] [-
 - The new root disk must hold the source guest's disk, or its data on
   [a smaller disk](#copying-onto-a-smaller-disk), and any snapshot reserve the
   move names. **Disk**, or `--disk` with `ghost`, takes a
-  [larger one](/using/rent/#a-larger-disk). The new instance pays the offering's
+  [smaller or larger one](/using/rent/#a-smaller-or-larger-disk). The new instance pays the offering's
   price from the move on, with a creation and
   a balance hold as any new instance; the address's and the gateway's
   prices stay as they were.
