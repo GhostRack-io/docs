@@ -45,15 +45,15 @@ The section also shows the node's public endpoint. A shared IPv4 rental
 forwards a slot in its public range to port 8776 when it is created. See
 **Settings** for the current port mapping and to change it.
 
-New Radicle rentals keep both the repository data and the node identity
-during image changes. The default kept paths are `/var/lib/radicle` and
-`/var/lib/radicle-identity`. Keep or reset both paths together.
+The Radicle template keeps both repository data and node identity in
+`/var/lib/radicle` and `/var/lib/radicle-identity`. It sets these paths
+when you rent or redeploy from the template.
 
 To switch an existing compatible instance to the template, choose **Template**
-under **Change image and settings**. Review the paths you want to keep and
+under **Change image and settings**. Review the template's kept paths and
 confirm the root replacement and any automatic deployment rule replacement.
-The redeploy keeps the paths shown in the confirmation. Add both Radicle
-paths when moving existing Radicle data and identity together.
+The redeploy replaces the rest of the root disk apart from paths declared
+as volumes by the current and new container images.
 
 ```sh
 ghost instance redeploy INSTANCE --template radicle-node --yes --wait
