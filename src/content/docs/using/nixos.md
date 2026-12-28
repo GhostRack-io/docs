@@ -13,6 +13,44 @@ When you build or deploy a local flake, Ghost uploads its source directly
 to a Nix location. Use the current Ghost CLI for local flakes. Hosted
 references such as `github:org/repo` are fetched by the builder.
 
+## Rent a Radicle Node
+
+Open an offering, then select **Template** under **Instance type** and choose
+**Radicle Node**. Add your SSH keys and choose the network as you would for any
+rental. You can also rent from the CLI.
+
+```sh
+ghost catalog templates
+ghost instance create --offering OFFERING --template radicle-node --wait
+```
+
+GhostRack installs NixOS and requests the first deployment from the
+`radicle-node` configuration of [nixos-apps](https://github.com/GhostRack-io/nixos-apps#radicle-node).
+Open your instance's **Settings → Automatic deployments** to check the
+deployment and to edit or pause updates from the repository's main branch.
+An account can have up to 100 automatic deployment and publication rules.
+New targets start with a daily cap of 100 builds triggered by updates.
+
+After the first deployment succeeds, use the **Radicle Node** section on
+the instance Overview to connect over SSH and seed a public repository.
+The section also shows the node's public endpoint. A shared IPv4 rental
+forwards a slot in its public range to port 8776 when it is created. See
+**Settings** for the current port mapping and to change it.
+
+New Radicle rentals keep both the repository data and the node identity
+during image changes. The default kept paths are `/var/lib/radicle` and
+`/var/lib/radicle-identity`. Keep or reset both paths together.
+
+To switch an existing compatible instance to the template, choose **Template**
+under **Change image and settings**. Review the paths you want to keep and
+confirm the root replacement and any automatic deployment rule replacement.
+The redeploy keeps the paths shown in the confirmation. Add both Radicle
+paths when moving existing Radicle data and identity together.
+
+```sh
+ghost instance redeploy INSTANCE --template radicle-node --yes --wait
+```
+
 ## Deploy from CI
 
 Create a Deploy key under [Account → Deploy keys](https://ghostrack.io/account#deploy-keys-title)
@@ -152,7 +190,7 @@ public source, then choose **Branch**, **Tag** or **Tag prefix**. **Flake output
 `packages.x86_64-linux.default`. Change it if your flake publishes a
 different output. GitHub and hosted Radicle rules default to **On branch or tag updates**.
 Choose **On a schedule** or **Updates and schedule** to set **Time** and **Repeat**. Set the **Time limit** in minutes. The initial
-**Daily limit** is 10 builds per project. It applies to rules that follow updates. To publish two outputs, add a
+**Daily limit** is 100 builds per project. It applies to rules that follow updates. To publish two outputs, add a
 rule for each output. They share the project's daily build cap.
 
 ```sh
