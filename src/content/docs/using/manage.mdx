@@ -1015,10 +1015,14 @@ with `--yes` to authorize the quoted amount.
 An upgrade takes a larger [size](/using/rent/#sizes) on the same host.
 A downgrade takes a size with fewer vCPUs, less RAM or a
 [smaller disk](#a-smaller-disk). It cannot increase reserved cores, vCPUs or
-RAM. Your current size is available when it can take another disk, so you
-can change the disk without changing vCPUs or RAM. With no disk selected,
-a compute resize keeps your disk or gives you the new size's standard
-disk when it is larger.
+RAM, and it keeps the root disk unless you choose a smaller one. For
+example, a [mid-step](/reference/glossary/#mid-step) with more vCPUs can go
+back to the preceding size with the same RAM and disk.
+
+**Disk** shows the [disk sizes](/using/rent/#a-smaller-or-larger-disk)
+the host can offer for the selected plan. You can also change the disk
+without changing vCPUs or RAM. If you omit `--disk`, an upgrade keeps
+your disk or grows it to the new plan's standard size, whichever is larger.
 
 Downgrades require host support and an active cash hold. After trial
 limits lift, your existing trial hold can move to cash for a downgrade
@@ -1029,21 +1033,27 @@ in effect if the host later fails the job.
 
 ### A smaller disk
 
-Choose a disk that fits your data and that the host can shrink in place.
-Your instance stops for the shrink, which may take several minutes.
+**Disk** also lists the smaller disks your data fits on, where the host can
+shrink the disk. The disk is shrunk in place while the instance is stopped,
+so allow several minutes, more for a disk with much data.
 
-- The rules are those of [a copy onto a smaller disk](#copying-onto-a-smaller-disk)
-- The disk must have room for your data and the host must have room to shrink it
-- A successful disk shrink deletes the instance's [snapshots](/using/snapshots/)
-- If the host cannot shrink the disk, the instance keeps its disk, snapshots and price
+- The rules are those of [a copy onto a smaller disk](#copying-onto-a-smaller-disk):
+  the data takes at most 90 % of the new disk, and FreeBSD and OpenBSD
+  systems, ZFS, LVM inside the guest and encrypted disks cannot be shrunk
+- The instance's [snapshots](/using/snapshots/) are deleted once the disk is
+  smaller
+- The host's own disk may be at most 90 % full while the disk is shrunk.
+  Otherwise the request returns `pool_lacks_room_to_shrink`; try again later
+- If the disk cannot be shrunk, the instance keeps its disk, its snapshots
+  and its price
 
 A [backup](/using/backups/) first keeps a copy on another machine.
 
 ### What happens when you resize
 
 - A running instance restarts. A stopped instance stays stopped on success
-- Disk contents, address and hostname stay. A same-disk resize keeps
-  snapshots. An upgrade that grows the disk drops them
+- Disk contents, address and hostname stay. A resize that keeps the
+  disk's size keeps snapshots. A larger or smaller disk drops them
 - The new price applies when the host reports the new shape. Any extra
   reservation is taken up front and returned on failure. A successful
   downgrade releases any excess over the new reservation to your balance
@@ -1059,8 +1069,10 @@ A [backup](/using/backups/) first keeps a copy on another machine.
 - The list is empty while the host takes no new instances or its traffic
   price exceeds the platform's limit
 - An offering of another host returns `offering_not_on_host`
-- An unchanged size, smaller disk or size in the wrong direction returns
-  `not_an_upgrade`
+- An unchanged size or one in the wrong direction returns
+  `not_an_upgrade`. So does a smaller disk without `--downgrade`, or together
+  with more vCPUs or RAM
+- A smaller disk the data does not fit on returns `copy_data_does_not_fit`
 - If the host lacks room for the target, the request returns
   `capacity_unavailable`
 
