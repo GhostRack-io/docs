@@ -11,7 +11,7 @@ to set up Radicle.
 
 :::caution[Use public repositories for now]
 Radicle's network protocol can expose private repositories even with an
-allow list. GhostRack's CI node uses Radicle 1.10.3, which is affected.
+allow list. GhostRack's CI node uses Radicle 1.11.0, which is affected.
 Wait until your Radicle network and the GhostRack CI node are running a
 fixed version before using private CI. See [Radicle's security advisory](https://radicle.dev/2026/09/23/disclosure-of-vulnerability-in-network-protocol).
 :::
