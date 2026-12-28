@@ -164,6 +164,10 @@ the modular libvirt daemons through local sockets. Start with stock
 AlmaLinux and enforcing SELinux. A host already running monolithic libvirt
 needs a planned migration before installation.
 
+[Builders](/using/builders/) that are VMs need libvirt 8.6 or newer and nested
+KVM. Ubuntu 22.04 has libvirt 8.0, so a host on it takes container builders
+only.
+
 ### A tmpfs `/tmp`
 
 The installer makes one change to the system beside its packages. To make it
