@@ -45,7 +45,7 @@ You choose two settings, and every size is derived from them:
 Each size reserves a number of your hardware threads and gets R and D for
 each of them. Your host offers one ladder of sizes:
 
-- One size with 1 vCPU for container instances only
+- Two sizes with 1 vCPU for container instances only, on ¹⁄₁₆ and ⅛ of a thread
 - 1 vCPU on ¼ and on ½ of a thread
 - 2 vCPUs on one thread and on two
 - Then 3, 4, 6, 8, 12, 16 vCPUs and so on, each reserving as many threads as
@@ -72,6 +72,7 @@ what one thread earns, which is what you set per vCPU.
 
 | vCPUs | Threads reserved | RAM | Disk | Example RAM | Example disk | Compute earnings |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1† | 0.063 | 0.063R | 0.063D | ~258 MiB | ~4.03 GiB | 0.063 |
 | 1† | ⅛ | R/8 | D/8 | 512 MiB | 8 GiB | 0.125 |
 | 1 | ¼ | R/4 | D/4 | 1 GiB | 16 GiB | 0.25 |
 | 1, mid-step | ¼ | 3R/8 | 3D/8 | 1.5 GiB | 24 GiB | 0.375 |
@@ -92,7 +93,8 @@ what one thread earns, which is what you set per vCPU.
 | 12 | 12 | 12R | 12D | 48 GiB | 768 GiB | 12 |
 | 16 | 16 | 16R | 16D | 64 GiB | 1 TiB | 16 |
 
-† For container instances only.
+† For container instances only. Shared 16x rounds its reservation up to
+0.063 thread for RAM, disk and base compute earnings.
 
 ### Spare disk
 
@@ -119,10 +121,11 @@ which is the VM's own overhead;
 [How much RAM the host needs](/providers/hypervisor/#how-much-ram-the-host-needs)
 says what RAM a host needs for them.
 
-The sizes of ⅛ thread take at most a quarter of each NUMA node's threads,
-and the sizes of ⅛ and ¼ thread together at most half, so a node holds at
-most 4 instances per thread. When that share is full, those sizes are sold
-out on your host while the larger ones stay on sale.
+By default, Shared 16x sizes take at most 12.5% of each NUMA node's threads,
+Shared 8x and 16x together at most 25%, and Shared 4x, 8x and 16x together
+at most 50%. A node holds at most five instances per thread. When a share
+is full, the sizes it covers are sold out on your host while the larger ones
+stay on sale.
 
 ### The platform's minimums
 
@@ -131,9 +134,9 @@ the size's RAM, 64 MiB of VM overhead included, or with less than 8 GiB of
 root disk, which most images need. A size of your host with less of either
 is not offered, so the ladder starts higher.
 
-- A host with less than 4 GiB of RAM per hardware thread does not offer the
-  smallest 1-vCPU size, and one with less than 2 GiB not the second one
-  either.
+- A host with less than 4 GiB of RAM per hardware thread does not offer a
+  quarter-thread VM, and one with less than 2 GiB does not offer a standard
+  half-thread VM either.
 - With `memory_bytes_per_cpu_core = "1.5G"` the 1-vCPU sizes on ¼ and ½ of a
   thread would have 384 MiB and 768 MiB, and the smallest VM the host offers is
   the 1-vCPU mid-step after them, with 1.125 GiB.

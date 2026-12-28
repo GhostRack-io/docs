@@ -245,7 +245,9 @@ Every host offers one ladder of sizes:
 
 | vCPUs | RAM and disk, as a multiple of the 2-vCPU size with the least RAM |
 | ---: | --- |
-| 1 | ¼ (the smallest size) |
+| 1 | 0.063 (Shared 16x, containers only) |
+| 1 | ⅛ (Shared 8x, containers only) |
+| 1 | ¼ |
 | 1 | ½ |
 | 2 | 1 |
 | 2 | 2 |
@@ -261,16 +263,16 @@ Every host offers one ladder of sizes:
   - Twice the vCPUs with the same RAM and disk, from the 2-vCPU size with 2×
     upward: 4 vCPUs with 2×, 6 vCPUs with 3×, 8 vCPUs with 4×, and so on, up to
     as many vCPUs as the largest VM has.
-  - 1.5 times the RAM and disk with the same vCPUs, for the first three sizes:
+  - 1.5 times the RAM and disk with the same vCPUs, on ¼, ½ and one thread:
     1 vCPU with ⅜ and with ¾, and 2 vCPUs with 1½. Not every host offers these
     yet.
-- A host whose largest VM has 1 vCPU offers 1 vCPU with ¼, ½ and 1, and the
+- A host whose largest VM has 1 vCPU also offers 1 vCPU with ¼, ½ and 1, and the
   mid-steps with ⅜ and ¾.
 - A size with less than the platform's least RAM for a VM, currently 1 GiB,
   is offered as a [container instance](#renting-a-container-instance) only,
   from 256 MiB of RAM: a host with less than 4 GiB of RAM per hardware thread
-  offers its smallest 1-vCPU size that way, and one with less than 2 GiB the
-  second one too.
+  offers its quarter-thread size that way, and one with less than 2 GiB its
+  standard half-thread size too.
 - An instance boots with its size's RAM less 64 MiB, which the VM itself uses
   on its host (QEMU and its devices): an offering of 4 GiB gives its instance
   4 GiB less 64 MiB.
