@@ -999,7 +999,7 @@ ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --downgrade --ye
 ```
 
 The first command lists sizes, prices and reservation changes. The other
-commands choose an upgrade or, with `--downgrade`, a same-disk downgrade.
+commands choose an upgrade or, with `--downgrade`, a downgrade.
 Add `--disk` for a [smaller or larger disk](/using/rent/#a-smaller-or-larger-disk), such as
 `--disk 2x` or `--disk 30GiB`. Use `--downgrade` with an explicit disk to
 shrink it. Each resize prices the final disk against the new size's
@@ -1013,15 +1013,12 @@ with `--yes` to authorize the quoted amount.
 </Tabs>
 
 An upgrade takes a larger [size](/using/rent/#sizes) on the same host.
-A downgrade takes a size with fewer vCPUs or less RAM. It keeps the root
-disk the same size and cannot increase reserved cores, vCPUs or RAM. For
-example, a [mid-step](/reference/glossary/#mid-step) with more vCPUs can go
-back to the preceding size with the same RAM and disk.
-**Disk** shows the [smaller and larger disks](/using/rent/#a-smaller-or-larger-disk) the host has room
-for with the size you choose. Your current size is in the list as well when it
-can take one, so you can add disk without changing vCPUs or RAM. A disk only
-grows. A resize of the vCPUs and RAM keeps the disk you have, and what it
-costs follows from how far it is above the new size's own.
+A downgrade takes a size with fewer vCPUs, less RAM or a
+[smaller disk](#a-smaller-disk). It cannot increase reserved cores, vCPUs or
+RAM. Your current size is available when it can take another disk, so you
+can change the disk without changing vCPUs or RAM. With no disk selected,
+a compute resize keeps your disk or gives you the new size's standard
+disk when it is larger.
 
 Downgrades require host support and an active cash hold. After trial
 limits lift, your existing trial hold can move to cash for a downgrade
@@ -1029,6 +1026,18 @@ or for an upgrade whose increase exceeds the available eligible credit.
 Finalized cash must cover the existing hold and any increase before any
 release. The move to cash happens when you confirm the resize and stays
 in effect if the host later fails the job.
+
+### A smaller disk
+
+Choose a disk that fits your data and that the host can shrink in place.
+Your instance stops for the shrink, which may take several minutes.
+
+- The rules are those of [a copy onto a smaller disk](#copying-onto-a-smaller-disk)
+- The disk must have room for your data and the host must have room to shrink it
+- A successful disk shrink deletes the instance's [snapshots](/using/snapshots/)
+- If the host cannot shrink the disk, the instance keeps its disk, snapshots and price
+
+A [backup](/using/backups/) first keeps a copy on another machine.
 
 ### What happens when you resize
 
