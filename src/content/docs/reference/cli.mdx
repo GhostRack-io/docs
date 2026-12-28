@@ -237,7 +237,7 @@ it as `job_id`. Common codes:
 | `offering_unavailable` | The offering's terms changed, or none of its hosts takes new instances; you can list the offerings again. |
 | `capacity_unavailable` | No host of the offering has room now, or a local backup's host is full or takes no new instances. The message says what the hosts lack: a free public IPv4 address (and until when a resting one rests), cores, memory, or root storage, or that a host keeps its last address for the largest size that fits it. For a home instance it names what the gateways lack: a free public address at the location, with when one is free again, or a gateway that can be set up or has room. |
 | `offering_not_on_host` | The resize names a size of another host. `ghost instance upgrades` lists the instance's options. |
-| `not_an_upgrade` | The offering is unchanged, shrinks the disk or does not match the requested resize direction. Use `--downgrade` to select a same-disk downgrade. |
+| `not_an_upgrade` | The offering is unchanged or does not match the requested resize direction. Use `--downgrade` for a smaller size or disk. |
 | `insufficient_balance` | Your available balance does not cover the request; the message names what it needs and what is available. |
 | `backup_host_mismatch` | The offering cannot place an instance on the host that stores the local backup; you can find one with `--for-backup`. |
 | `backup_started` | The host has begun the backup, so you can no longer cancel it. You can wait for `job_id` and delete the backup then, or ask support, since only the operator can cancel it. |
@@ -308,7 +308,7 @@ Each command is explained on the page it links to.
 | `ghost instance redeploy` | [Redeploy a container](/using/manage/#redeploying-a-container) |
 | `ghost instance reset-access` | [Reset SSH access](/using/manage/#if-you-cant-reach-your-instance-over-ssh) |
 | `ghost instance rescue` | [Rescue boot](/using/manage/#rescue-boot) |
-| `ghost instance upgrades`, `upgrade` | [Resize an instance](/using/manage/#upgrading). Use `upgrade --downgrade` for a smaller shape with the same disk. When the quote includes a move from trial credit to cash, authorize it with `--max-trial-hold-transfer-microusd <quoted amount>` and `--yes`. |
+| `ghost instance upgrades`, `upgrade` | [Resize an instance](/using/manage/#upgrading). Use `upgrade --downgrade` for a smaller size, and `--disk` with it for a smaller disk. When the quote includes a move from trial credit to cash, authorize it with `--max-trial-hold-transfer-microusd <quoted amount>` and `--yes`. |
 | `ghost instance mesh-hosts`, `create --clone` | [Clone to another host](/using/manage/#cloning-to-another-host) |
 | `ghost instance move` | [Move to another host of the LAN mesh](/using/manage/#moving-to-another-host-of-the-lan-mesh) |
 | `ghost instance delete` | [Delete](/using/manage/#deleting) |
