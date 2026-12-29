@@ -124,11 +124,17 @@ which is the VM's own overhead;
 [How much RAM the host needs](/providers/hypervisor/#how-much-ram-the-host-needs)
 says what RAM a host needs for them.
 
-By default, Shared 16x sizes take at most 12.5% of each NUMA node's threads,
-Shared 8x and 16x together at most 25%, and Shared 4x, 8x and 16x together
-at most 50%. A node holds at most five instances per thread. When a share
-is full, the sizes it covers are sold out on your host while the larger ones
-stay on sale.
+Each NUMA node has an independent vCPU limit for each sharing tier. By
+default the node allows 0.25 Shared 16x, 0.5 Shared 8x, 1 Shared 4x, and
+2 Shared 2x vCPUs per sellable hardware thread. The thread count is the
+lesser of the node's logical thread count and your host's per-node CPU
+limit. The platform rounds each tier's limit down to a whole vCPU.
+
+Shared 1x reserves one whole thread per vCPU. The reservations from all
+tiers still have to fit the node's sellable threads. One Shared 16x vCPU
+reserves 63 thousandths of a thread, rounded up from 62.5. When a tier
+reaches its vCPU limit, its sizes sell out on that node until room returns.
+Existing rentals keep their capacity and price.
 
 ### The platform's minimums
 
