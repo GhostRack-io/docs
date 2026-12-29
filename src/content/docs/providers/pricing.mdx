@@ -72,7 +72,7 @@ what one thread earns, which is what you set per vCPU.
 
 | vCPUs | Threads reserved | RAM | Disk | Example RAM | Example disk | Compute earnings |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1† | 0.063 | 0.063R | 0.063D | ~258 MiB | ~4.03 GiB | 0.063 |
+| 1† | 0.063 | R/16 | D/16 | 256 MiB | 4 GiB | 0.063 |
 | 1† | ⅛ | R/8 | D/8 | 512 MiB | 8 GiB | 0.125 |
 | 1 | ¼ | R/4 | D/4 | 1 GiB | 16 GiB | 0.25 |
 | 1, mid-step | ¼ | 3R/8 | 3D/8 | 1.5 GiB | 24 GiB | 0.375 |
@@ -93,8 +93,10 @@ what one thread earns, which is what you set per vCPU.
 | 12 | 12 | 12R | 12D | 48 GiB | 768 GiB | 12 |
 | 16 | 16 | 16R | 16D | 64 GiB | 1 TiB | 16 |
 
-† For container instances only. Shared 16x rounds its reservation up to
-0.063 thread for RAM, disk and base compute earnings.
+† For container instances only. Shared 16x reserves 0.063 thread and
+uses that share for base compute earnings. New rentals get 1/16 of the RAM
+and standard disk per thread. Earlier Shared 16x rentals keep the RAM and
+disk they were given, based on 0.063 thread.
 
 ### Spare disk
 

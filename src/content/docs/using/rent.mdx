@@ -245,7 +245,7 @@ Every host offers one ladder of sizes:
 
 | vCPUs | RAM and disk, as a multiple of the 2-vCPU size with the least RAM |
 | ---: | --- |
-| 1 | 0.063 (Shared 16x, containers only) |
+| 1 | 1/16 (Shared 16x, containers only) |
 | 1 | ⅛ (Shared 8x, containers only) |
 | 1 | ¼ |
 | 1 | ½ |
@@ -257,6 +257,10 @@ Every host offers one ladder of sizes:
 | 8 | 8 |
 | 12 | 12 |
 | 16 | 16, and so on up to the largest VM the host takes |
+
+Shared 16x reserves 0.063 thread and uses that share for base compute pricing.
+Earlier Shared 16x rentals keep the RAM and disk they were given, based on
+0.063 thread.
 
 - A [mid-step](/reference/glossary/#mid-step) between them gives more CPU or
   more memory:
