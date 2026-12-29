@@ -67,11 +67,12 @@ size, and its price, stay what the offering says.
 - By default the snapshot space is 5% of the disk, at least 1 GiB and at most
   25%, and never so large that the disk is smaller than the system needs.
 - Use the website's **Snapshot space** field or the CLI's `--snapshot-space`
-  flag to set a percentage from 0 to 50.
+  flag to set a percentage from 0 to 50. The reserve rounds down to a whole
+  storage step (4 MiB on thin LVM, 1 MiB on files).
 - Use `--snapshot-space-size 4GiB` or `--snapshot-space-size 512MiB` for a
-  fixed size in whole MiB, up to half the disk. The guest needs enough room
-  for the chosen image, backup or copy. Use one flag on `ghost instance create`,
-  `reinstall` or `move`.
+  fixed size in whole MiB, up to half the disk. The reserve rounds up to a
+  storage step. The guest needs enough room for the chosen image, backup or
+  copy. Use one flag on `ghost instance create`, `reinstall` or `move`.
 - A reinstall with neither flag keeps the instance's setting. A clone or move
   also carries the source's setting and lowers it if the copy needs more room.
 - 0 turns snapshots off and leaves the whole disk to the system.
