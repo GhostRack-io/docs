@@ -98,14 +98,15 @@ what one thread earns, which is what you set per vCPU.
 
 ### Spare disk
 
-Disk your host has beyond what all its sizes can use is sold as well: renters
-can take a size with [up to four times its disk](/using/rent/#a-larger-disk).
+Renters can select [a smaller or larger disk](/using/rent/#a-smaller-or-larger-disk).
+Discounted disks free room for new rentals or larger disks.
 There is nothing to switch on.
 
 - Each GiB above a size's own disk earns a quarter of what your compute price
   is per GiB: with $10 per vCPU and 64 GiB per thread, about $0.04 a month
-- Only disk that no size can use is sold this way. Every thread keeps the disk
-  of its sizes, also while it is not rented
+- Each GiB below the size's own disk reduces the compute price by the same amount
+- Disk space for unsold CPU stays available to standard sizes. A rental whose
+  disk has shrunk needs room again if it resizes back to standard
 - Lowering D leaves more disk to spare; raising it makes every size larger
 
 Under contention, each guest gets CPU in proportion to the threads it

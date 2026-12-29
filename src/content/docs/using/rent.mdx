@@ -277,26 +277,28 @@ Every host offers one ladder of sizes:
   on its host (QEMU and its devices): an offering of 4 GiB gives its instance
   4 GiB less 64 MiB.
 
-### A larger disk
+<span id="a-larger-disk"></span>
 
-A size can come with a root disk of 2, 3 or 4 times its own where the host has
-disk to spare. **Disk** on the offering's page lists the disks you can rent now,
-each with what it adds a month. Without a choice you get the size's own disk.
+### A smaller or larger disk
 
-- Each further multiple adds about a quarter of the size's price: a size of
-  $10 a month is about $12.50 with twice the disk and $17.50 with four times.
-  A mid-step with more vCPUs adds as much as the size with the same RAM.
-- It is part of the base price, so it is billed by the hour with the rest and
-  counts for the [balance hold](/start/pricing/#the-balance-hold) and for
-  [SLA credits](/start/pricing/#sla-credits).
-- With `ghost`, `--disk` takes a multiple (`2x`, `3x` or `4x`) or a size in
-  whole GiB between the size's own disk and four times it, such as `--disk 100GiB`.
-- While a rental is limited by a trial, its disk can be up to twice the size's own.
-- You can also add one later, when you [resize](/using/manage/#upgrading).
+**Disk** on the offering's page starts with the standard disk. Where the
+source fits, it offers half and three quarters of the standard disk,
+rounded up to whole GiB. Where the host has room, it offers two, three
+and four times the standard disk.
+
+- The same number of GiB costs as much above standard as it saves below.
+  A $10 Shared 1x size with 48 GiB costs $8.75 with 24 GiB, $9.375 with 36 GiB
+  and $12.50 with 96 GiB
+- The disk changes the base and full CPU prices, and counts toward the
+  [balance hold](/start/pricing/#the-balance-hold) and [SLA credits](/start/pricing/#sla-credits)
+- With `ghost`, give `--disk 2x`, `3x` or `4x`, or give whole GiB from half to
+  four times the offering's standard disk, such as `--disk 24GiB`
+- While a rental is limited by a trial, its disk can be up to twice the offering's standard disk
+- You can change the disk later when you [resize](/using/manage/#upgrading)
 
 ### Which sizes are listed
 
-- The catalog lists only the sizes a host has room for now.
+- The catalog lists sizes a host has room for with their standard disks.
 - A cloud host with one free public address left lists only the largest size
   that fits and the mid-step with the same RAM.
 - An offering is described by its vCPUs, RAM, disk, and prices. `ghost` prints
