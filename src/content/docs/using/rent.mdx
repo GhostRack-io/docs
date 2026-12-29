@@ -287,16 +287,19 @@ Earlier Shared 16x rentals keep the RAM and disk they were given, based on
 
 **Disk** on the offering's page starts with the standard disk. Where the
 source fits, it offers half and three quarters of the standard disk,
-rounded up to whole GiB. Where the host has room, it offers two, three
-and four times the standard disk.
+rounded up to the storage step where needed. Where the host has room, it
+offers two, three and four times the standard disk, rounded down where
+needed to stay within those limits.
 
 - The same number of GiB costs as much above standard as it saves below.
   A $10 Shared 1x size with 48 GiB costs $8.75 with 24 GiB, $9.375 with 36 GiB
   and $12.50 with 96 GiB
 - The disk changes the base and full CPU prices, and counts toward the
   [balance hold](/start/pricing/#the-balance-hold) and [SLA credits](/start/pricing/#sla-credits)
-- With `ghost`, give `--disk 2x`, `3x` or `4x`, or give whole GiB from half to
-  four times the offering's standard disk, such as `--disk 24GiB`
+- With `ghost`, give `--disk 2x`, `3x` or `4x`, or a size from half to
+  four times the offering's standard disk, such as `--disk 3.2GiB` or
+  `--disk 3277MiB`. Custom sizes round up to the next MiB on file storage
+  or the next 4 MiB on thin LVM. The quote shows the size you get
 - While a rental is limited by a trial, its disk can be up to twice the offering's standard disk
 - You can change the disk later when you [resize](/using/manage/#upgrading)
 

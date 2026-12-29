@@ -1001,7 +1001,7 @@ ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --downgrade --ye
 The first command lists sizes, prices and reservation changes. The other
 commands choose an upgrade or, with `--downgrade`, a downgrade.
 Add `--disk` for a [smaller or larger disk](/using/rent/#a-smaller-or-larger-disk), such as
-`--disk 2x` or `--disk 30GiB`. Use `--downgrade` with an explicit disk to
+`--disk 2x`, `--disk 30.5GiB` or `--disk 31232MiB`. Use `--downgrade` with an explicit disk to
 shrink it. Each resize prices the final disk against the new size's
 standard disk. Changes to compute and disk in opposite directions take
 two resizes.
