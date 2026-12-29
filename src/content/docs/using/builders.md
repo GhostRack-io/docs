@@ -51,6 +51,8 @@ Each tier sets a minimum CPU score, RAM and disk.
 The minimums shown are 60% of the nominal tier scores. The per-vCPU minimum
 also applies. Placement prefers the cheapest eligible offering up to 250% of
 the nominal score, then the smallest overshoot if none has room.
+A machine below the nominal score needs longer for the same build, so its
+price is compared as if it had that score. You pay its actual price.
 
 ```sh
 lease=$(ghost builder start --kind native --image rocky-9 --tier 4k \
