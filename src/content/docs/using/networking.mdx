@@ -325,9 +325,10 @@ is `preselected` and taken unless you choose another with
 
 Before it changes an instance's gateway, `ghost instance gateway` shows the
 new gateway's prices against the current ones and the charge of the change,
-and without `--yes` it only shows them. For a change to the tier and location
-the instance has already, it says so instead of showing prices, and the
-backend decides. `ghost instance gateway-location
+and without `--yes` it only shows them. Shared choices come from
+`GET /v1/instances/{instance_id}/gateway-options`. To keep the same tier and
+location, name the location and select an exact offer at a different price
+or for a free replacement. `ghost instance gateway-location
 <INSTANCE_UUID> <LOCATION>` does the same as `gateway --location`.
 
 </TabItem>
@@ -345,7 +346,7 @@ gateway at one of a few locations.
   choose.
 - When you change its gateway later, it gets a new public address, is
   unreachable for the seconds the change takes, and pays the new gateway's
-  prices from the change on, as the offering lists them.
+  prices from the change on, as the instance's gateway options list them.
 
 ### Changing the gateway of a home instance
 
@@ -353,7 +354,7 @@ A home instance can change its gateway's tier between Shared IPv4, Dedicated IPv
 both. Shared IPv4 shares a
 gateway's address, Dedicated IPv4 gives the instance an address of its own
 on a shared gateway, and Dedicated gateway gives it a gateway of its own, whose
-address is the instance's. The offering lists each tier's prices, the shared
+address is the instance's. The instance's gateway options show each tier's prices, the shared
 tiers' at each location, so you can compare before you choose.
 
 <Tabs syncKey="interface">
