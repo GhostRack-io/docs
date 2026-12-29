@@ -999,9 +999,9 @@ ghost instance upgrade <INSTANCE_UUID> --offering <OFFERING_ID> --downgrade --ye
 ```
 
 The first command lists sizes, prices and reservation changes. The other
-commands choose an upgrade or, with `--downgrade`, a same-disk downgrade.
+commands choose an upgrade or, with `--downgrade`, a downgrade.
 Add `--disk` for a [larger disk](/using/rent/#a-larger-disk), such as
-`--disk 2x` or `--disk 100GiB`.
+`--disk 2x` or `--disk 100GiB`, or with `--downgrade` for a smaller one.
 Without `--yes`, the command previews the change. If the quote moves a
 trial hold to cash, include `--max-trial-hold-transfer-microusd <quoted amount>`
 with `--yes` to authorize the quoted amount.
@@ -1010,14 +1010,15 @@ with `--yes` to authorize the quoted amount.
 </Tabs>
 
 An upgrade takes a larger [size](/using/rent/#sizes) on the same host.
-A downgrade takes a size with fewer vCPUs or less RAM. It keeps the root
-disk the same size and cannot increase reserved cores, vCPUs or RAM. For
+A downgrade takes a size with fewer vCPUs, less RAM or a
+[smaller disk](#a-smaller-disk). It cannot increase reserved cores, vCPUs or
+RAM, and it keeps the root disk unless you choose a smaller one. For
 example, a [mid-step](/reference/glossary/#mid-step) with more vCPUs can go
 back to the preceding size with the same RAM and disk.
 **Disk** shows the [larger disks](/using/rent/#a-larger-disk) the host has room
 for with the size you choose. Your current size is in the list as well when it
-can take one, so you can add disk without changing vCPUs or RAM. A disk only
-grows. A resize of the vCPUs and RAM keeps the disk you have, and what it
+can take one, so you can change the disk without changing vCPUs or RAM.
+A resize of the vCPUs and RAM keeps the disk you have, and what it
 costs follows from how far it is above the new size's own.
 
 Downgrades require host support and an active cash hold. After trial
@@ -1027,11 +1028,29 @@ Finalized cash must cover the existing hold and any increase before any
 release. The move to cash happens when you confirm the resize and stays
 in effect if the host later fails the job.
 
+### A smaller disk
+
+**Disk** also lists the smaller disks your data fits on, where the host can
+shrink the disk. The disk is shrunk in place while the instance is stopped,
+so allow several minutes, more for a disk with much data.
+
+- The rules are those of [a copy onto a smaller disk](#copying-onto-a-smaller-disk):
+  the data takes at most 90 % of the new disk, and FreeBSD and OpenBSD
+  systems, ZFS, LVM inside the guest and encrypted disks cannot be shrunk
+- The instance's [snapshots](/using/snapshots/) are deleted once the disk is
+  smaller
+- The host's own disk may be at most 90 % full while the disk is shrunk.
+  Otherwise the request returns `pool_lacks_room_to_shrink`; try again later
+- If the disk cannot be shrunk, the instance keeps its disk, its snapshots
+  and its price
+
+A [backup](/using/backups/) first keeps a copy on another machine.
+
 ### What happens when you resize
 
 - A running instance restarts. A stopped instance stays stopped on success
-- Disk contents, address and hostname stay. A same-disk resize keeps
-  snapshots. An upgrade that grows the disk drops them
+- Disk contents, address and hostname stay. A resize that keeps the
+  disk's size keeps snapshots. A larger or smaller disk drops them
 - The new price applies when the host reports the new shape. Any extra
   reservation is taken up front and returned on failure. A successful
   downgrade releases any excess over the new reservation to your balance
@@ -1047,8 +1066,10 @@ in effect if the host later fails the job.
 - The list is empty while the host takes no new instances or its traffic
   price exceeds the platform's limit
 - An offering of another host returns `offering_not_on_host`
-- An unchanged size, smaller disk or size in the wrong direction returns
-  `not_an_upgrade`
+- An unchanged size or one in the wrong direction returns
+  `not_an_upgrade`. So does a smaller disk without `--downgrade`, or together
+  with more vCPUs or RAM
+- A smaller disk the data does not fit on returns `copy_data_does_not_fit`
 - If the host lacks room for the target, the request returns
   `capacity_unavailable`
 
