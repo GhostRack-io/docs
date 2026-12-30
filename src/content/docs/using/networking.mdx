@@ -140,6 +140,23 @@ prove ownership. A CDN can still use an HTTP origin when its DNS-only routing
 hostname points to the managed target and its origin request sends that
 hostname.
 
+To serve one level of subdomains with the same app, enter `*.example.com` as
+the hostname in **HTTPS (passthrough)**. It covers `app.example.com` and
+`shop.example.com`. Add separate entries for `example.com` and names such as
+`app.eu.example.com`. An exact route takes precedence over the wildcard.
+
+Point the wildcard's DNS-only CNAME at the target shown on the card, or set
+wildcard A records to the proxy ingress. Also publish the card's **Required
+TXT** at `_ghostrack.example.com`, including when you use a CNAME or a
+Dedicated IP. Serve your own wildcard certificate from the app and use DNS-01
+to obtain and renew it. Quote the pattern in the shell as
+`--hostname '*.example.com'`.
+
+Automatic monitoring checks `https://ghostrack-probe.example.com/` with
+normal certificate verification. Configure your app to answer that hostname
+with a healthy response. If an exact route or reservation uses the probe
+hostname, the wildcard monitor skips the check.
+
 ### Client addresses through the proxy
 
 Your app sees connections from the proxy, not from the visitor. In HTTP and

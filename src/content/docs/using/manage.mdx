@@ -184,6 +184,13 @@ TLS certificate; the detailed [networking instructions](/using/networking/)
 cover certificate and DNS requirements. Shared IP proxies use an incoming TCP
 forward; the status names its final guest port.
 
+For a wildcard such as `*.example.com`, choose **HTTPS (passthrough)** and
+copy the wildcard CNAME and **Required TXT** from the card. You can use
+wildcard A records to the proxy ingress instead of the CNAME. The app serves
+its own wildcard certificate using DNS-01. Each wildcard uses one app slot
+and covers one level of subdomains. An exact route takes precedence. Save the
+apex separately. In the CLI, quote `--hostname '*.example.com'`.
+
 The default active limit is ten domains per instance. Separately, your account
 may reserve 100 names on each gateway across its instances. Removed names stay
 reserved to protect old links and cookies, so removing one does not free that
