@@ -96,6 +96,10 @@ such as `DE`, or a continent: `africa`, `antarctica`, `asia`, `europe` (or
 builder matches at the moment, the build is refused at once. `--max-time` is 2
 hours unless you set it, up to 12 hours.
 
+Trial credit pays when your balance doesn't cover a private build. The
+build then runs on a shared 4k builder for up to 1 hour. Up to 2 trial builds
+and paid CI runs combined run at a time, and the rest wait.
+
 To keep all your builds on providers you trust, open **Nix**, then **Change
 providers** under **Trusted providers**, or use the CLI. Automatic builds use
 this list too.
