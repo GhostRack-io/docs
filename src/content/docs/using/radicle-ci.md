@@ -161,6 +161,13 @@ download. Fetch an artifact with
 rad-artifact download --cid CID
 ```
 
+Artifacts are on IPFS too. The release lists an `ipfs://` address for
+each one, with its own CID, which an IPFS client can fetch:
+
+```sh
+ipfs get IPFS_CID
+```
+
 GhostRack's CI node writes each release, so add `--all-authors` when
 you list a repository's artifacts.
 
