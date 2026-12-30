@@ -246,8 +246,12 @@ ghost app radicle_ci GET /runs/RUN_ID
 
 Each GhostRack account can sponsor the same repository with its own plan.
 GhostRack selects one funded, eligible plan at the highest available tier.
-If several qualify at that tier, it chooses among them at random. When no
-paid plan qualifies, an eligible public run can use the free pool.
+If several qualify at that tier, it chooses among them at random. Trial
+credit pays when no eligible sponsor's balance covers a run with a timeout
+of up to 1 hour. The run then uses a shared 4k builder. Up to 2 trial builds
+and paid CI runs combined run at a time per account, and the rest wait.
+Trial credit can also pay for artifact storage. When no paid plan qualifies,
+an eligible public run can use the free pool.
 
 The [builder tiers](/using/builders/#build-and-fetch-an-artifact) list each
 tier's CPU score, RAM, disk and highest hourly price.
