@@ -98,7 +98,7 @@ ghost vpn config NAME --private-key-file machine.key --out homelab.conf
 ```ini
 [Interface]
 PrivateKey = PRIVATE_KEY
-Address = 100.64.0.2/32, fde6:93a2:eac5::2/128
+Address = 100.64.0.2/32, 2001:db8:1234:5678:9::1/128
 DNS = 1.1.1.1, 9.9.9.9
 MTU = 1420
 
@@ -109,11 +109,14 @@ AllowedIPs = 0.0.0.0/0, ::/0
 PersistentKeepalive = 25
 ```
 
-- The tunnel is full: all the machine's traffic, IPv4 and IPv6, goes into
-  the tunnel, so none leaves beside it. The connection carries IPv4. Its
-  IPv6 address, `fde6:93a2:eac5::2`, is a private one that keeps the
-  machine's IPv6 in the tunnel, where the gateway drops it, so
-  applications use IPv4.
+- The full tunnel sends IPv4 and IPv6 through the VPN. With a public IPv6
+  assignment, the gateway routes IPv6 directly to the device. The config
+  uses the device address with `/128`, including when the assignment is a
+  routed `/80`.
+- Without a public IPv6 assignment, the config still includes `::/0` and
+  uses the private address `fde6:93a2:eac5::2/128`. It keeps IPv6 traffic
+  inside the tunnel, where the gateway drops it, so apps can use IPv4
+  without leaking traffic outside the VPN.
 - Names resolve through public resolvers (Cloudflare's and Quad9's), as a
   resolver at home or a mobile carrier's may not answer through the tunnel.
   You can change the `DNS` line to resolvers you prefer.
@@ -126,14 +129,29 @@ WireGuard apps import the file or scan the QR code. The private key is in
 the file and nowhere else, so the file is best kept as private as a
 password.
 
+## Public IPv6
+
+All VPN tiers can get public IPv6 on a gateway that offers it. A connection
+can be assigned an IPv6 address when it is created, moves, or gets a
+[new config](#a-new-config). On a dedicated gateway, the assignment depends
+on IPv6 being available when the gateway starts. The connection page and
+`ghost vpn get` show the assignment when it has one.
+
+Use the current website or an updated ghost CLI to generate an IPv6 config.
+Older configs and older CLI versions continue to use IPv4. If your existing
+connection has no IPv6 address, use **New config** when its gateway offers
+IPv6. If it already has an address and you have the private key,
+`ghost vpn config` can write the current config with that key.
+
 ## Incoming traffic
 
 Incoming traffic is blocked at first: only the replies to the machine's own
 connections come back. Allowing it lets the internet reach the machine at its
-public address, on every port of its address or, with a Shared IPv4, on the
-forwarded ports, which the connection's page and `ghost vpn get` list.
-Each forwarded port can point to a port of the machine of your choice, in
-the **Port mapping** of the connection's **Settings**.
+public address. When allowed, **every IPv6 port** is reachable, including
+on Shared IPv4 connections. For IPv4, a dedicated address allows all its
+ports and a shared address allows the forwarded ports shown in **Port
+mapping** and `ghost vpn get`. Change which device port each IPv4 port
+forwards to in **Settings**.
 
 <Tabs syncKey="interface">
 <TabItem label="Website">
@@ -182,25 +200,25 @@ ghost vpn outgoing NAME vpn
 </TabItem>
 </Tabs>
 
-The config of such a connection sends only the replies from the tunnel
-address back through the tunnel, by a routing rule of its own, and has no
-`DNS` line. The rule's table is the tunnel address as a number, so each
-connection has its own, apart from those of other `wg-quick` tunnels on the
-machine:
+The config sends replies sourced from the VPN addresses back through the
+tunnel using source-specific rules and has no `DNS` line. With public IPv6,
+both address families use the table number derived from the IPv4 tunnel
+address. Without public IPv6, Bypass uses only the IPv4 rule and the
+machine keeps its usual IPv6 route.
 
 ```ini
 [Interface]
 PrivateKey = PRIVATE_KEY
-Address = 100.64.0.2/32
+Address = 100.64.0.2/32, 2001:db8:1234:5678:9::1/128
 MTU = 1420
 Table = off
-PostUp = ip -4 route add default dev %i table 1681915906; ip -4 rule add from 100.64.0.2 table 1681915906
-PreDown = ip -4 rule del from 100.64.0.2 table 1681915906; ip -4 route del default dev %i table 1681915906
+PostUp = ip -4 route add default dev %i table 1681915906; ip -4 rule add from 100.64.0.2 table 1681915906; ip -6 route add default dev %i table 1681915906; ip -6 rule add from 2001:db8:1234:5678:9::1/128 table 1681915906
+PreDown = ip -6 rule del from 2001:db8:1234:5678:9::1/128 table 1681915906; ip -6 route del default dev %i table 1681915906; ip -4 rule del from 100.64.0.2 table 1681915906; ip -4 route del default dev %i table 1681915906
 
 [Peer]
 PublicKey = GATEWAY_PUBLIC_KEY
 Endpoint = 203.0.113.7:51820
-AllowedIPs = 0.0.0.0/0
+AllowedIPs = 0.0.0.0/0, ::/0
 PersistentKeepalive = 25
 ```
 
@@ -215,9 +233,14 @@ table and rule itself:
 ```sh
 nmcli connection modify NAME ipv4.route-table 1681915906 \
   ipv4.routing-rules "priority 100 from 100.64.0.2 table 1681915906" \
+  ipv6.route-table 1681915906 \
+  ipv6.routing-rules "priority 100 from 2001:db8:1234:5678:9::1/128 table 1681915906" \
   wireguard.peer-routes yes
 nmcli connection up NAME
 ```
+
+Substitute your own addresses and table number from the config. Omit the
+two IPv6 settings when the VPN has no public IPv6 assignment.
 
 A change of the setting changes the config, so the machine needs a
 [new config](#a-new-config), or `ghost vpn config` with its private key, for
@@ -253,8 +276,9 @@ ghost vpn max-connections NAME 16384
 
 A new config gives the connection a new key pair. It is the remedy for a
 lost config file, or for a private key that may be compromised. The
-connection keeps its address, and the old key stops working once the
-gateway takes the new one; the machine then needs the new config.
+connection keeps its IPv4 and any existing IPv6 address. It can gain IPv6
+if its gateway now offers it. Once the gateway takes the new key, the
+old key stops working and the machine needs the new config.
 
 <Tabs syncKey="interface">
 <TabItem label="Website">
@@ -278,7 +302,8 @@ ghost waits until the gateway has the new key, then writes the config.
 
 When GhostRack takes a gateway out of service, it moves the connections on
 it to another gateway and tells you in your notifications. The gateway's
-address and key change with the move, so the machine needs its config
+address and key can change with the move. The connection may get a different
+IPv6 address, gain one, or lose it depending on the destination. The machine needs its config
 imported again: a [new config](#a-new-config) is the simplest way, and with
 the machine's private key at hand, `ghost vpn config` writes the config for
 the new gateway. A connection that cannot be moved stays where it is, and the
