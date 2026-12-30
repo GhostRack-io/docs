@@ -213,7 +213,8 @@ Where its host and network offer it, an instance also gets a public IPv6
 address, at no charge and beside any of the kinds above. It is either one
 address (a /128) or a network (a /80), of which the instance holds the first
 address. Incoming connections are open, so the instance's own firewall
-decides what it accepts, and outgoing mail and SIP are blocked as over IPv4.
+decides what it accepts, unless its [Shared IP firewall](#firewall) is on.
+Outgoing mail and SIP are blocked as over IPv4.
 `ghost catalog offerings --ipv6`, and the **IPv6** filter on **Capacity** where
 it shows, list the offerings that have it. A FreeBSD container gets none.
 
@@ -549,6 +550,9 @@ ghost instance firewall <INSTANCE_UUID> disable
 The firewall closes every public port of a Shared IP instance except the one
 to port 22 and those its app domains use.
 
+- It also closes the instance's IPv6 address to new incoming connections, SSH
+  included. The ports you open work over IPv4 only, and connections the
+  instance opens itself still work.
 - With the firewall enabled, a port you give a port of the instance is open,
   so set again each forward you want to keep, other than SSH.
 - Disabling it opens the closed ports at their defaults and leaves the
