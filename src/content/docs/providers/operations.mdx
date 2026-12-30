@@ -1130,8 +1130,12 @@ change:
   down while the host has no rentals. Every size, and every existing rental,
   gets the larger RAM. When your prices would fall below the minimum for the
   larger RAM, GhostRack names the price to set first on the **Pricing** tab.
-- A capacity profile's root storage per hardware thread, the primary's
-  included, up or down while nothing is rented on its pool.
+- A capacity profile's root storage per hardware thread, including the
+  primary's. Increase it when the pool is empty. Lower it on a pool with
+  rentals when every existing disk fits within four times its size's proposed
+  standard disk. Wait for backup scratch, jobs, and pending size changes to
+  clear. The profile needs published compute earnings and the same 12-hour
+  interval between compute publications applies.
 
 A root pool's [`size_limit`](/reference/hypervisor-config/) changes without
 `update-capacity`: the agent reads it from the file when it starts.
@@ -1196,17 +1200,21 @@ an uncapped retry locally before contacting GhostRack.
 ### After the change
 
 When the agent starts, it sends its inventory at once, and the catalog offers
-the larger sizes from its next refresh, under new offering IDs.
+the updated sizes from its next refresh, under new offering IDs.
 
-- Prices are kept per vCPU, so every size the host offered keeps its price
-  for existing and new rentals. The compute total on **Pricing** and
+- Compute earnings are kept per vCPU. The compute total on **Pricing** and
   **Overview** grows with the vCPUs up to the profile's configured CPU limit.
-  The command changes no price. You set prices on
-  the **Pricing** tab or with `ghost provider set-pricing` as before.
-- Existing rentals keep their reservations, NUMA node, prices and SLA. After
-  a raise of the RAM per hardware thread, each one gets its larger RAM at its next
-  start or restart from the website or `ghost`; until then its renter is asked
-  to restart it.
+  You set earnings on the **Pricing** tab or with `ghost provider set-pricing`.
+- On a pool whose disk standard drops, existing rentals keep their disks.
+  GhostRack uses the profile's published compute earnings to recalculate
+  their disk discounts or surcharges, subject to the usual increase cap
+  and 90 days' notice. New rentals take the new disk standard immediately.
+  If a platform fee update is pending, rerun the command once the host's
+  prices reflect the new fee.
+- Existing rentals keep their reservations, NUMA node and SLA. After a raise
+  of the RAM per hardware thread, each one gets its larger RAM at its next
+  start or restart from the website or `ghost`. Until then its renter is
+  asked to restart it.
 - The host's **Overview** tab names the revision in force and when it was
   accepted, and lists every revision with its reason under **Capacity
   details**, as `ghost provider host get` (`capacity_revisions`) does.

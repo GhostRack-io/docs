@@ -200,8 +200,11 @@ allowed node (see
 
 A host with several capacity profiles has a `[[capacity_profiles]]` table for
 each root pool, and no flat `root_storage_bytes_per_cpu_core`. A profile's disk
-per hardware thread changes only while nothing is rented on its pool. Adding or removing a profile
-is `update-capacity` too (see
+per hardware thread can increase on an empty pool. A decrease can keep
+existing disks up to four times their new standard, with disk price
+adjustments subject to the 12-hour compute publication interval and 90 days'
+notice. See [the capacity change conditions](/providers/operations/#change-a-hosts-capacity).
+Adding or removing a profile uses `update-capacity` too (see
 [Add a capacity profile](/providers/operations/#add-a-capacity-profile)).
 
 `cpu_thread_limit` is an integer from 1 to 67,108,864 in a
