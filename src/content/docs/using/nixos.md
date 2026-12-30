@@ -59,6 +59,57 @@ as volumes by the current and new container images.
 ghost instance redeploy INSTANCE --template radicle-node --yes --wait
 ```
 
+## Rent a Radicle Seed
+
+Radicle Seed follows announcements for all public repositories and relays
+them to peers. Its default policy allows seeding with scope `all`, which
+fetches every peer's namespace for a repository. The rental follows new
+announcements. It has no scheduled backfill job, and what it can fetch
+depends on the peers and repositories online. Use only public repositories.
+
+Open an offering, select **Template** under **Instance type** and choose
+**Radicle Seed**. Add your SSH keys and choose the network. You can also rent
+from the CLI.
+
+```sh
+ghost instance create --offering OFFERING --template radicle-seed --wait
+```
+
+GhostRack installs NixOS and requests the first deployment of
+the [`radicle-seed` configuration](https://github.com/GhostRack-io/nixos-apps#radicle-seed).
+Track the deployment and main-branch updates in **Settings → Automatic deployments**.
+
+After the first deployment succeeds, use **Radicle Seed** on the instance
+Overview to connect over SSH and check the node.
+
+```sh
+rad-system node status
+```
+
+The Overview shows the public endpoint. Connect to TCP port 8776 with
+dedicated IPv4, or use the mapped public port with shared IPv4. A mapping
+makes the node reachable. To announce that address for peer discovery, set
+`services.radicle.settings.node.externalAddresses` in your fork to a list
+containing the public `host:port` and redeploy.
+
+Monitor disk use, CPU and network traffic as your seed grows. The
+installation minimums cover the initial system. In December 2026 our
+public seed held 188 GiB of repository data.
+
+You can switch between Radicle Node and Radicle Seed by choosing the
+template under **Change image and settings** and confirming the root and
+automatic deployment rule replacement.
+
+```sh
+ghost instance redeploy INSTANCE --template radicle-seed --yes --wait
+```
+
+Both templates keep `/var/lib/radicle` and `/var/lib/radicle-identity`.
+Repositories, explicit seeding policies and node identity carry over in
+both directions. Review explicit policies after a switch. Use the
+instance's **Backups** tab to [back up or restore the instance](/using/backups/),
+which includes those directories.
+
 ## Deploy from CI
 
 Create a Deploy key under [Account → Deploy keys](https://ghostrack.io/account#deploy-keys-title)
