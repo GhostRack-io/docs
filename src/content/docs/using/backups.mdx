@@ -590,6 +590,21 @@ You can create a new instance from a backup instead of installing an OS.
   gets `capacity_unavailable`, or `offering_unavailable` if it
   was the offering's only host.
 
+### FreeBSD containers
+
+FreeBSD containers support live hosted backups and restore into a fresh
+instance. A backup keeps the image it was taken from, even after a
+redeploy, or after its source instance is deleted. The new instance
+requires the same root disk size and a qualified Shared IP offering.
+When its standard disk is smaller, choose the exact backup size with
+`--disk`. The account seed authorizes a hosted restore.
+
+```sh
+ghost backup create <INSTANCE_UUID> --destination hosted --wait
+ghost catalog offerings --for-backup <BACKUP_UUID>
+ghost instance create --offering <OFFERING_ID> --backup <BACKUP_UUID> --wait
+```
+
 ### A local backup on another host
 
 ```sh

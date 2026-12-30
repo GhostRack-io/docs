@@ -771,6 +771,14 @@ selected NUMA node, from a GhostRack stock image, until each reports that its
 process started. A host without `/dev/vhost-vsock`, `mkfs.ext4` or `prlimit`
 is not accepted.
 
+A cloud-routed host with Shared IP and a supported preallocated file
+root pool can also qualify for FreeBSD stock containers. The agent tests
+the configured FreeBSD boot appliance and fixture on a specific pool and
+NUMA node at enrollment or during a provider-approved update. A current
+signed installer records the runtime support of both the installed agent
+and its rollback copy. The host advertises FreeBSD capacity when that
+commitment and its appliance qualification agree.
+
 The agent tries to publish that inventory right after enrollment, and a
 network failure is kept for a retry when the persistent agent starts.
 Invalid CPU topology, undersized memory, a non-thin LVM target, disabled

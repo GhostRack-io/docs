@@ -631,9 +631,8 @@ On an offering that can be rented both ways, **Rent it** starts with
 default chosen. An offering rented one way only names its type instead.
 Choosing **Container** shows, in place of the operating systems:
 
-- the stock images the size's memory takes, each running its init system
-  like a VM, with SSH; they take the SSH keys as a VM does, and environment
-  variables;
+- the stock images that fit the size and host, each running its init system
+  with SSH; Linux stock images also take environment variables;
 - **Custom image**, with the image's reference (a tag or a digest, such as
   `nginx:1.27`), its environment variables, an entrypoint and a command as
   `ghost` takes them, the user and working directory, and its **Restart
@@ -699,13 +698,31 @@ ghost instance create \
 - One of `--image`, `--container`, `--stock-image` and `--backup` is always
   given: `ghost` does not choose one for you, also for an offering that is
   offered as a container instance by default.
-- A stock image takes `--env`, `--env-file`, `--restart` and `--volume`; its
+- A Linux stock image takes `--env`, `--env-file`, `--restart` and `--volume`; its
   own init system runs in place of an entrypoint, command, user or
   directory.
 - A stock image needs an SSH key, given or saved on your account, as a VM
   does; it runs no cloud-init or startup command.
 - With `--wait`, the command waits for the creation, not for cloud-init, and
   ends with where the instance is and how to read its logs.
+
+### FreeBSD stock containers
+
+FreeBSD 15.2 runs on qualified Shared IP offerings with at least 512 MiB
+of memory and a 2 GiB root disk. It has root SSH, stock init, the Never
+restart policy and zero snapshot space. Use the stock image's settings
+and keep paths across redeploy with `--volume`.
+
+```sh
+ghost catalog offerings --stock-image freebsd-15.2
+ghost instance create --offering <OFFERING_ID> --stock-image freebsd-15.2 --wait
+ghost instance redeploy <INSTANCE_UUID> --stock-image freebsd-15.2 --wait
+```
+
+FreeBSD uses forwarded IPv4 ports. Custom images, environment and process
+overrides, guest IPv6, resize, snapshots, clone and move are unavailable.
+Use [a hosted backup](/using/backups/#freebsd-containers) to restore into a
+fresh instance on a qualified offering.
 
 ### Reading a container's logs
 
