@@ -46,6 +46,9 @@ x86-64 level, "≥ v3"), **RAM type** (DDR2 to DDR5, or ECC), **Disk type**
 a drive's loss, such as RAID 1, 5, 6 or 10) filters list an offering only when every host behind it has what you
 chose, so an instance gets it whichever host it lands on. ECC means the
 host's kernel reports error-correcting memory controllers (EDAC).
+The disk type filter checks every root drive. Hardware RAID matches controller
+volumes of any media class. When the backing media is verified, the array also
+matches its drive type. The SSD filter includes NVMe.
 
 **Providers** (`/providers`, linked above the list) shows each provider with
 its hosts, locations and cheapest price, the largest total CPU score of its
@@ -186,7 +189,7 @@ ghost catalog offerings \
 | `--cpu-model` | A CPU model as an offering's `cpu_model` shows it, in any case |
 | `--min-x86-64-level` | The least x86-64 level of every host, 1 to 4 |
 | `--memory` | `ddr2`, `ddr3`, `ddr4`, `ddr5`, or `ecc`: every host's memory |
-| `--disk` | `nvme`, `ssd`, `hdd` or `raid` (hardware RAID): every root drive |
+| `--disk` | Every root drive must match: `nvme`, `ssd` (including NVMe), `hdd` or `raid` (hardware RAID of any media class) |
 | `--redundant-disks` | Only root storage on RAID that survives a drive's loss (RAID 1, 5, 6, 10, …) |
 | `--ipv6` | Only offerings whose instances get a public IPv6 address |
 | `--for-backup`, `--host` | See [Create an instance from a backup](/using/backups/#creating-an-instance-from-a-backup) |
