@@ -49,7 +49,8 @@ qualify are paid in MMX.
 Sign in and open **Billing → Deposits → Card**. Enter $1 to $500 in USD
 and choose **Pay by card**. Stripe takes the payment. Return to Deposits
 to see the receipt and its status. GhostRack credits the amount paid once
-the payment is confirmed and covers the processing fee.
+the payment is confirmed and covers the processing fee. Use **Cancel
+payment** in Deposits to close an open Checkout.
 
 To use a saved card, enable **Auto top-up**, choose a trigger balance,
 a top-up amount and a monthly limit, then confirm your consent and
@@ -59,7 +60,8 @@ requires a fresh sign-in. A one-time card payment does not enable auto top-up.
 - The trigger is at least your protected balance, rounded up to whole
   cents. It rises if your protected balance rises
 - After a debit leaves your available balance at or below the trigger,
-  GhostRack requests one top-up of the chosen amount
+  GhostRack requests one top-up of the chosen amount. A delayed top-up
+  can run without another debit if your balance stays low
 - The monthly limit covers automatic charges only. Its maximum is $2,000
   and it renews at the start of each UTC month
 - You can disable auto top-up or remove your card at any time. A charge
@@ -67,6 +69,7 @@ requires a fresh sign-in. A one-time card payment does not enable auto top-up.
 
 If an automatic charge is declined or needs authentication, auto top-up
 pauses. You can pay manually, change the saved card or explicitly resume.
+Auto top-up stays off after a payment review until you enable it again.
 Automatic payments take time to confirm. Keep enough available balance
 for large charges.
 
