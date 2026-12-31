@@ -355,18 +355,22 @@ A stopped instance is still billed; see
 
 | Action | What it does |
 | --- | --- |
-| Stop (`stopped`) | Asks the instance's operating system to shut down, again every five seconds while it runs, and forces it off if it has not after two minutes |
-| Reboot (`reboot`) | Does the same and starts the instance again, keeping its address, so an instance whose system ignores the request is rebooted all the same, up to about two minutes later. It finishes once the operating system starts, which can be a little before SSH answers |
-| Reset (`reset`) | Forces the instance off at once, without asking it, as a reset button does, and starts it again like a reboot |
+| Stop (`stopped`) | Asks the instance to shut down and forces it off if it outlasts its shutdown grace |
+| Reboot (`reboot`) | Shuts the instance down as Stop does, then starts it again with the same address |
+| Reset (`reset`) | Forces the instance off immediately and starts it again |
 | Start or Resume (`running`) | Starts a stopped instance, or resumes a paused one |
 | Pause (`paused`) | Halts a running instance and keeps its memory |
 
 - A reset is the way to recover an instance that hangs.
-- An instance that starts no operating system within five minutes fails the
-  reboot or reset with `guest_boot_timeout`, and keeps running.
-- An instance its host has suspended, for example on a disk error, or that never
-  got as far as starting its operating system, cannot act on the request and is
-  forced off at once.
+- A VM gets up to two minutes to respond to an ACPI shutdown during a stop
+  or reboot, with another request every five seconds while it runs. The
+  grace applies even if its operating system is still booting. A suspended
+  VM, for example after a disk error, is forced off immediately.
+- Reboot and reset can finish as soon as the host confirms the VM is
+  running, before its operating system or SSH is ready. A FreeBSD VM waits
+  for its guest agent. If it stays silent for five minutes, the job reports
+  `guest_readiness_unverified` and the VM keeps running.
+- A Linux container reboot or reset waits for the container to start.
 - A stopped instance cannot be rebooted or reset: GhostRack answers the
   request with `instance_stopped`.
 - When its host's provider raises the RAM per hardware thread, the instance gets the
@@ -615,8 +619,9 @@ boot cloud-init in it runs the platform's reset once, as root:
 The result appears on the **Overview** tab and in `ghost instance get`
 (`access_reset`), part by part, a few minutes after the restart. The reset
 needs cloud-init in the instance: a system without it, with it turned off,
-or that does not get as far as its userspace reports nothing, and after
-10 minutes the result says so. For such a system a [rescue
+or that does not get as far as its userspace reports nothing. The view
+allows ten minutes from the recorded guest boot or a successful reset job
+without a guest boot timestamp. For such a system a [rescue
 boot](#rescue-boot) is the other way in. A container instance has no
 cloud-init; redeploying it is the way to a fresh start there.
 
@@ -701,12 +706,13 @@ To end the rescue, use **End rescue** on the Overview tab or
 ghost instance rescue <INSTANCE_UUID> --exit
 ```
 
-The instance boots its own system again from the same disk. If that
-system still does not boot, the end says so, and the rescue has ended all
-the same: a new rescue boot lets you carry on with the repair. A **reset**
-of the instance ends the rescue the same way, and a **stop** ends it and
-leaves the instance stopped: its next start boots its own system. A rescue
-boot is for virtual machines; a container instance is redeployed instead.
+The instance starts its own system again from the same disk. The exit can
+finish before the operating system or SSH is ready. For a FreeBSD VM the
+job waits for the guest agent and reports `guest_readiness_unverified` if
+the agent stays silent for five minutes. If the system still does not boot,
+start a new rescue to continue the repair. A **reset** ends the rescue the
+same way. A **stop** ends the rescue and leaves the instance stopped until
+its next start. For a container instance, use redeploy.
 
 ## Logs
 
