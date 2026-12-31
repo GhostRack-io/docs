@@ -21,7 +21,7 @@ you choose. If a repository is already available on Radicle, you can seed
 it from your rental without running a local node. GitHub mirroring requires
 separate setup.
 
-Radicle Node requires 384 MiB of RAM and 4 GiB of root disk for the guest.
+Radicle Node requires 350 MiB of RAM and 4 GiB of root disk for the guest.
 Snapshot space comes out of the disk size you choose.
 
 Open an offering, then select **Template** under **Instance type** and choose
@@ -70,7 +70,7 @@ fetches every peer's namespace for a repository. The rental follows new
 announcements. It has no scheduled backfill job, and what it can fetch
 depends on the peers and repositories online. Use only public repositories.
 
-Radicle Seed requires 3 GiB of RAM and 50 GiB of root disk for the guest.
+Radicle Seed requires 3 GiB of RAM and 15 GiB of root disk for the guest.
 Allow extra disk space for snapshots.
 
 Open an offering, select **Template** under **Instance type** and choose
