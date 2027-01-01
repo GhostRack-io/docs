@@ -1264,6 +1264,7 @@ Deletion is irreversible.
   you delete them.
 - An instance whose creation failed can be deleted once its host has cleaned
   it up, and that deletion completes at once.
+- A failed instance that holds nothing on its host is deleted after 30 days.
 - Deleting a deleted instance again returns the same deletion job.
 - An instance created from a hosted backup waits up to 15 minutes for you to
   authorize its restore, holding its capacity and balance meanwhile; its
