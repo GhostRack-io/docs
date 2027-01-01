@@ -368,8 +368,9 @@ A stopped instance is still billed; see
   VM, for example after a disk error, is forced off immediately.
 - Reboot and reset can finish as soon as the host confirms the VM is
   running, before its operating system or SSH is ready. A FreeBSD or
-  HardenedBSD VM waits for its guest agent. If it stays silent for five minutes, the job reports
-  `guest_readiness_unverified` and the VM keeps running.
+  HardenedBSD VM waits for its guest agent. If it stays silent for five
+  minutes, the job reports `guest_readiness_unverified` and the VM keeps
+  running.
 - A Linux container reboot or reset waits for the container to start.
 - A stopped instance cannot be rebooted or reset: GhostRack answers the
   request with `instance_stopped`.
@@ -708,11 +709,12 @@ ghost instance rescue <INSTANCE_UUID> --exit
 
 The instance starts its own system again from the same disk. The exit can
 finish before the operating system or SSH is ready. For a FreeBSD or
-HardenedBSD VM the job waits for the guest agent and reports `guest_readiness_unverified` if
-the agent stays silent for five minutes. If the system still does not boot,
-start a new rescue to continue the repair. A **reset** ends the rescue the
-same way. A **stop** ends the rescue and leaves the instance stopped until
-its next start. For a container instance, use redeploy.
+HardenedBSD VM the job waits for the guest agent and reports
+`guest_readiness_unverified` if the agent stays silent for five minutes. If
+the system still does not boot, start a new rescue to continue the repair. A
+**reset** ends the rescue the same way. A **stop** ends the rescue and
+leaves the instance stopped until its next start. For a container instance,
+use redeploy.
 
 ## Logs
 
@@ -1050,9 +1052,10 @@ in effect if the host later fails the job.
 shrink the disk. The disk is shrunk in place while the instance is stopped,
 so allow several minutes, more for a disk with much data.
 
-- The rules are those of [a copy onto a smaller disk](#copying-onto-a-smaller-disk):
-  the data takes at most 90 % of the new disk, and FreeBSD,
-  HardenedBSD and OpenBSD systems, ZFS, LVM inside the guest and encrypted disks cannot be shrunk
+- The rules are those of [a copy onto a smaller
+  disk](#copying-onto-a-smaller-disk): the data takes at most 90 % of the
+  new disk, and FreeBSD, HardenedBSD and OpenBSD systems, ZFS, LVM inside
+  the guest and encrypted disks cannot be shrunk
 - The instance's [snapshots](/using/snapshots/) are deleted once the disk is
   smaller
 - The host's own disk may be at most 90 % full while the disk is shrunk.
@@ -1176,8 +1179,8 @@ The offering's page and `ghost` show what the disk shrinks to.
   or on the whole disk. Every Linux image GhostRack provides for x86-64 is one
   of these.
 - LVM inside the guest, an encrypted disk, a filesystem with errors and
-  FreeBSD, HardenedBSD or OpenBSD systems cannot be shrunk. These need a disk as large as
-  the source's.
+  FreeBSD, HardenedBSD or OpenBSD systems cannot be shrunk. These need a
+  disk as large as the source's.
 - A copy that cannot be shrunk fails with the reason and refunds its charges.
   The source stays as it was; a move starts it again if it was running.
 - Restoring a backup over an existing instance never shrinks the disk.
