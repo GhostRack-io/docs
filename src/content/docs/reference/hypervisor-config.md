@@ -451,7 +451,7 @@ Beside the guests' metrics, the agent reports the host's own every minute:
 - disk I/O per pool device, counted above any RAID, so a mirrored write
   counts once;
 - SMART health per physical disk;
-- traffic on the uplink;
+- traffic on the uplink, and its IP addresses;
 - temperatures where sensors exist;
 - the memory errors the kernel has counted.
 
