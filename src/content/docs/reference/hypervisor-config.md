@@ -549,6 +549,14 @@ and restart the agent with `sudo systemctl restart ghostrack-hypervisor`.
 A minute later it removes its own update settings and leaves yours as they
 are; you can then turn unattended upgrades off as on any server.
 
+## The host's shutdown
+
+When the host shuts down, all its VMs are asked to shut down at once. On
+Debian the agent adds `PARALLEL_SHUTDOWN` and `SHUTDOWN_TIMEOUT` (300 s for
+all VMs together) to `/etc/default/libvirt-guests` where the file sets no
+shutdown values, and Ubuntu sets its own. To keep your own values, set them
+in that file. `PARALLEL_SHUTDOWN=0` stops one VM after another.
+
 ## Hibernation
 
 `sudo ghostrack-hypervisor hibernation` says whether the host's kernel
