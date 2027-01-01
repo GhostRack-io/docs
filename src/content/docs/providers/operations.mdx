@@ -203,9 +203,10 @@ rentals are using.
   its state and why, and what the cache takes of its limit and filesystem
   ([the image cache](/reference/hypervisor-config/#the-image-cache)).
 - **Metrics** carry CPU busy and steal time, load, memory and hugepages, disk
-  I/O and SMART health per pool and device, traffic per uplink and its
-  IP addresses, and temperatures, at the current, 15-minute, daily, and monthly resolutions
-  ([what the agent reports](/reference/hypervisor-config/#metrics)).
+  I/O and SMART health per pool and device, traffic per uplink, and
+  temperatures, at the current, 15-minute, daily, and monthly resolutions
+  ([what the agent reports](/reference/hypervisor-config/#metrics)). The
+  current row also names each uplink's IP addresses.
 - Each metrics row also sums the rentals' usage for the same period, so the
   platform's overhead is visible. A current row counts only running rentals
   sampled since their last power change, reinstall, or restore.
