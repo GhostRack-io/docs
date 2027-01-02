@@ -72,7 +72,7 @@ what one thread earns, which is what you set per vCPU.
 
 | vCPUs | Threads reserved | RAM | Disk | Example RAM | Example disk | Compute earnings |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1† | 0.063 | R/16 | D/16 | 256 MiB | 4 GiB | 0.063 |
+| 1† | 0.0625 | R/16 | D/16 | 256 MiB | 4 GiB | 0.0625 |
 | 1† | ⅛ | R/8 | D/8 | 512 MiB | 8 GiB | 0.125 |
 | 1 | ¼ | R/4 | D/4 | 1 GiB | 16 GiB | 0.25 |
 | 1, mid-step | ¼ | 3R/8 | 3D/8 | 1.5 GiB | 24 GiB | 0.375 |
@@ -93,7 +93,7 @@ what one thread earns, which is what you set per vCPU.
 | 12 | 12 | 12R | 12D | 48 GiB | 768 GiB | 12 |
 | 16 | 16 | 16R | 16D | 64 GiB | 1 TiB | 16 |
 
-† For container instances only. Shared 16x reserves 0.063 thread and
+† For container instances only. Shared 16x reserves 0.0625 thread and
 uses that share for base compute earnings. New rentals get 1/16 of the RAM
 and standard disk per thread. Earlier Shared 16x rentals keep the RAM and
 disk they were given, based on 0.063 thread.
@@ -132,7 +132,7 @@ limit. The platform rounds each tier's limit down to a whole vCPU.
 
 Shared 1x reserves one whole thread per vCPU. The reservations from all
 tiers still have to fit the node's sellable threads. One Shared 16x vCPU
-reserves 63 thousandths of a thread, rounded up from 62.5. When a tier
+reserves 0.0625 thread. When a tier
 reaches its vCPU limit, its sizes sell out on that node until room returns.
 Existing rentals keep their capacity and price.
 
