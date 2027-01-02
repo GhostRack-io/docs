@@ -708,10 +708,10 @@ ghost instance create \
 
 ### FreeBSD stock containers
 
-FreeBSD 15.2 runs on qualified Shared IP offerings with at least 512 MiB
-of memory and a 2 GiB root disk. It has root SSH, stock init, the Never
-restart policy and zero snapshot space. Use the stock image's settings
-and keep paths across redeploy with `--volume`.
+FreeBSD 15.2 runs on some Shared IP offerings, on cloud and home hosts, with
+at least 512 MiB of memory and a 2 GiB root disk. It has root SSH, stock
+init, the Never restart policy and zero snapshot space. Use the stock image's
+settings and keep paths across redeploy with `--volume`.
 
 ```sh
 ghost catalog offerings --stock-image freebsd-15.2
@@ -722,7 +722,7 @@ ghost instance redeploy <INSTANCE_UUID> --stock-image freebsd-15.2 --wait
 FreeBSD uses forwarded IPv4 ports. Custom images, environment and process
 overrides, guest IPv6, resize, snapshots, clone and move are unavailable.
 Use [a hosted backup](/using/backups/#freebsd-containers) to restore into a
-fresh instance on a qualified offering.
+fresh instance on an offering with FreeBSD.
 
 ### Reading a container's logs
 
