@@ -816,9 +816,10 @@ Cloud instances accept `1x`, `2x`, `5x` and `10x`. Cloud instances and home
 instances on a shared gateway also accept an exact available speed, such as
 `50M` or `100M`. Add `--yes` to accept the quoted price and apply the change.
 
-After a resize, an address change or a change to the host's upload speed,
-Settings shows the speed the tier can deliver. When a cheaper tier would
-give the same speed, GhostRack switches to it and reduces the charge.
+After a resize or a change to the host's upload speed, Settings shows the
+speed the tier can deliver. When a cheaper tier would give the same speed,
+GhostRack switches to it and reduces the charge. Switching between a Shared IP
+and a Dedicated IPv4 returns the instance to the included bandwidth.
 
 An instance's limit can be lowered further to a number of your own, which
 suits reselling an instance's bandwidth or keeping a busy instance from
