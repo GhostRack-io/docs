@@ -1,11 +1,11 @@
 ---
 title: NixOS deploys
-description: Deploy a NixOS instance from CI with a Deploy key instead of your account key.
+description: Deploy a NixOS instance from CI with an app key instead of your account key.
 ---
 
 `ghost nixos deploy` builds a NixOS instance's configuration on a GhostRack
 builder and deploys it. Your account key signs it by default. A CI job can
-use a Deploy key instead, so the job never holds a key that can move funds,
+use an app key instead, so the job never holds a key that can move funds,
 delete instances or change the account. Builds the key starts are charged to
 the account.
 
@@ -118,17 +118,20 @@ which includes those directories.
 
 ## Deploy from CI
 
-Create a Deploy key under [Account → Deploy keys](https://ghostrack.io/account#deploy-keys-title)
-for the instances the job deploys, and save its secret in the job's secret
-store as `GHOST_DEPLOY_KEY`. The job then runs `ghost nixos deploy`:
+Create a key under [Account → Keys](https://ghostrack.io/account#app-keys-title)
+with **Nix** chosen and the instances the job deploys, and save its secret in
+the job's secret store as `GHOST_DEPLOY_KEY`. The job then runs
+`ghost nixos deploy`:
 
 ```sh
 ghost nixos deploy "$INSTANCE" --flake-ref "github:org/repo/$COMMIT#app"
 ```
 
 With `GHOST_DEPLOY_KEY` set, `ghost nixos deploy`, `build`, `status`,
-`rollback` and `cancel` use the Deploy key and need no account key file.
-The key works only for the instances it names. `--local` and `--snapshot`
+`rollback` and `cancel` use the key and need no account key file.
+A key for Nix alone begins with `ghd_`. To use one key for
+[builders](/using/builders/) too, choose both apps: it begins with `gha_` and
+needs ghost 1.39 or newer. The key works only for the instances it names. `--local` and `--snapshot`
 need the account key.
 
 The account page shows when each key was last used and what the builds it
@@ -234,7 +237,7 @@ from `nixosConfigurations`. Choose a **Trigger** and save. **Edit**, **Pause**,
 and **Resume** are in the same section. Saving from Settings authorizes
 deployments directly for that instance.
 
-From the CLI, create a Deploy key that covers the instance and pass its ID.
+From the CLI, create a key for Nix that covers the instance and pass its ID.
 
 ```sh
 ghost nixos automation set INSTANCE --deploy-key KEY_ID \
@@ -249,7 +252,7 @@ ghost nixos automation resume INSTANCE --version VERSION
 Use the version shown by status for an edit, pause or resume. If the new
 generation fails its deployment health checks, the guest rolls back to
 the prior generation. A manual deploy or rollback accepted while the
-automatic build is running takes priority. Revoking a CLI rule's Deploy key
+automatic build is running takes priority. Revoking a CLI rule's key
 prevents new deployments through that key. Editing and saving the rule from
 Settings authorizes future deployments directly.
 
