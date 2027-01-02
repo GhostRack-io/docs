@@ -432,6 +432,9 @@ moves a shared tier only.
   the change takes. Your DNS records and the address you connect to need
   updating; a notice tells you the new address when the change is done.
 - The new gateway's prices apply from the change on.
+- A change of tier ends the instance's paid bandwidth unless you choose a speed
+  with it. Its charge stops, and its month leaves the
+  [balance hold](/start/pricing/#the-balance-hold).
 - To Dedicated gateway, GhostRack first sets up the instance's own gateway, which
   takes a few minutes. The instance stays on its gateway, reachable at its
   address, until the new one runs; only then does it move, at the new
@@ -448,9 +451,10 @@ moves a shared tier only.
   within a slice is a different action; see
   [Shared IP and ports](#shared-ip-and-ports).
 - A change needs the instance running or stopped, and no other job active on
-  it. Your available balance must cover the charge, any setup fee, and a
-  month of the new gateway's higher base charge where it is higher, with the
-  protected balance kept.
+  it. Your available balance must cover the charge and any setup fee, with the
+  protected balance kept. It must also cover a month of the new gateway's
+  higher base charge, or the month its paid bandwidth adds to the balance hold,
+  whichever is more.
 - If the change fails for a reason other than yours, for instance when the
   new gateway cannot be set up, the instance stays on its old gateway with
   its address, and the charge is refunded.
@@ -497,7 +501,9 @@ instance to another location at a time of your choosing and links to its
 
 That move is GhostRack's decision and not yours, so it costs nothing: the
 instance creation charge and any setup fee are waived, and your balance does
-not need to cover them. The **Settings** tab and `ghost instance gateway` show the change as free
+not need to cover them. Only paid bandwidth that adds to the
+[balance hold](/start/pricing/#the-balance-hold) needs funds for its month. The
+**Settings** tab and `ghost instance gateway` show the change as free
 while the instance is on the retiring gateway, in the dialog and in the quote
 before `--yes`, and the same holds for `ghost instance gateway-location`,
 which the notice names. The waiver ends with the move: once the instance is
