@@ -553,7 +553,7 @@ are; you can then turn unattended upgrades off as on any server.
 
 When the host shuts down, all its VMs are asked to shut down at once. On
 Debian and Ubuntu the agent sets `PARALLEL_SHUTDOWN` and `SHUTDOWN_TIMEOUT`
-(300 s for all VMs together) in `/etc/default/libvirt-guests`, unless you have
+(120 s for all VMs together) in `/etc/default/libvirt-guests`, unless you have
 changed the shutdown values in that file. To use your own values, set them
 there. `PARALLEL_SHUTDOWN=0` stops one VM after another.
 
