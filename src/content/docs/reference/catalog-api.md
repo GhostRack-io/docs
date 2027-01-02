@@ -68,7 +68,7 @@ month is a fixed 30 days.
 | `network_prices[]` | One entry per address, as below |
 | `gateway_locations[]` | A home offering's gateway locations, each with what a Dedicated IP (`gateway_…`) and a Shared IP (`shared_ip_…`) pay there a month and per TB; a Dedicated IP without a choice takes the `preselected` one |
 | `instance_creation_charge_microusd` | Paid once, when an instance is created |
-| `balance_reservation_microusd` | Held from the balance while the instance exists and released when it is deleted, not charged |
+| `balance_reservation_microusd` | Less `address_microusd_per_month`, what is held from the balance while the instance exists and released when it is deleted, not charged. A home instance with a Shared IP or a Dedicated gateway also holds its gateway's monthly base charge, and paid bandwidth adds to the hold |
 
 Each entry of `network_prices`:
 

@@ -11,7 +11,7 @@ import { Steps } from '@astrojs/starlight/components';
 | --- | --- | --- | --- |
 | [Creation fee](#creating-an-instance) | Once, when you create an instance or a VPN connection, and for each change of its gateway or address | The same for every size, set by the platform | The offering, the rent form, the quote of `ghost instance create` |
 | [Setup fee](#gateway-charges-of-a-home-instance) | Once, for each Dedicated IP or gateway of its own you rent or change to | The same for both, set by the platform | The offering, the rent form, the quotes of `ghost instance create` and `ghost instance gateway` |
-| [Balance hold](#the-balance-hold) | Held while the instance exists, then released | Days of the base price, plus a home instance's gateway base or a cloud instance's address price | The offering, the instance's Overview, **Reserved** on **Billing** |
+| [Balance hold](#the-balance-hold) | Held while the instance exists, then released | Days of the base price, plus a home instance's Shared IP or Dedicated gateway base, and any paid bandwidth | The offering, the instance's Overview, **Reserved** on **Billing** |
 | [Base price](#while-an-instance-exists) | From when its creation succeeds until its deletion completes | Per month, the offering's | **Capacity**, the offering, the instance's **Price** |
 | [CPU time](#while-an-instance-exists) | Where the provider's hypervisor measured it | Above the base price, up to the price at full CPU use | **Usage** › **Charges** |
 | [Traffic](#traffic) | As the platform meters it | Per TB: the provider's on a cloud host, the gateway tier's on a home host | **Usage** › **Charges** |
@@ -43,13 +43,15 @@ database and infrastructure.
 - The host creation charge is non-refundable.
 - Each catalog offering lists what creating an instance from it costs besides
   its monthly prices: `instance_creation_charge_microusd` is the one-time
-  creation fee, and `balance_reservation_microusd` is the amount held while
-  the instance exists.
+  creation fee, and `balance_reservation_microusd` less
+  `address_microusd_per_month` is the amount held while the instance exists,
+  before a home instance's [gateway](#the-balance-hold) and any paid
+  bandwidth.
 - Before it creates anything, `ghost instance create` prints the offering's
   terms and costs on stderr: the creation fee, with `--backup` the backup's
   restore charge, which is not refunded, the balance hold (for a home
-  instance plus its gateway's base charge), the monthly prices, and the
-  traffic price.
+  instance with a Shared IP or a Dedicated gateway plus its gateway's base
+  charge), the monthly prices, and the traffic price.
 - When your funds cannot cover the creation charge, any setup or restore
   fee, the hold and any applicable [protected balance](#the-protected-balance),
   GhostRack answers `insufficient_balance` with the amounts you need.
@@ -65,9 +67,11 @@ according to the instance lifecycle and compensation rules.
   platform sets, and no less than a minimum the platform sets.
 - It is fixed when the instance is created: a later change of the setting
   does not change the hold of an instance that exists.
-- A home instance also locks its gateway tier's monthly base charge.
-- A cloud instance also locks a month of its address price where its
-  provider charges for the address.
+- A home instance with a Shared IP or a Dedicated gateway also locks its
+  gateway's monthly base charge.
+- Paid bandwidth adds to the hold, on a cloud host and on a home one. When
+  you change it later, the hold grows or shrinks with it, and the
+  confirmation shows by how much.
 - On an eligible rental, the hold uses trial credit if it covers the whole
   hold after eligible charges and the account has room under the trial
   instance limit for another trial-funded hold. After trial limits lift,
