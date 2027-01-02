@@ -719,6 +719,10 @@ ghost instance create --offering <OFFERING_ID> --stock-image freebsd-15.2 --wait
 ghost instance redeploy <INSTANCE_UUID> --stock-image freebsd-15.2 --wait
 ```
 
+A FreeBSD container whose system crashes, or whose host loses power, can start
+again on its disk. Files that were synced to disk are kept. What was written in
+the last seconds before the crash can be lost.
+
 FreeBSD uses forwarded IPv4 ports. Custom images, environment and process
 overrides, guest IPv6, resize, snapshots, clone and move are unavailable.
 Use [a hosted backup](/using/backups/#freebsd-containers) to restore into a

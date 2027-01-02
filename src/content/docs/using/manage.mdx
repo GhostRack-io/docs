@@ -741,6 +741,10 @@ as on a VM:
 - `reboot` inside it starts it again after a second, also whatever its
   restart policy.
 
+In a [FreeBSD container](/using/rent/#freebsd-stock-containers), `poweroff`
+and `reboot` do not stop or restart the instance. Use the instance's **Stop**
+and **Reboot**. When FreeBSD does not stop by itself, they turn it off.
+
 ## Reinstalling
 
 Reinstalling is for a VM: a container instance has no operating system to

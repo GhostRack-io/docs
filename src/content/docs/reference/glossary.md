@@ -96,7 +96,7 @@ VM. See [Renting a container instance](/using/rent/#renting-a-container-instance
 
 What happens when a container instance's process exits by itself: it is
 started again always, only after a failure, or never, and the instance then
-stays stopped. See [Logs](/using/manage/#logs).
+stays stopped. A crash counts as a failure. See [Logs](/using/manage/#logs).
 
 ### Offering
 
