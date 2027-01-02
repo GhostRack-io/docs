@@ -24,7 +24,7 @@ Every command and tool names the machine it works on, its target:
 |---|---|
 | An instance ID or name | An instance of your account: ghost reads its public IPv4 address (and, for an instance with a Shared IP, the public port that forwards to its SSH port 22) and logs in as `root` (`--user` changes that). This needs your account key, like `ghost instance list`. ghost remembers which instance a name stands for and the instance's address for 24 hours, so `ghost x NAME` normally asks the API nothing; when the address stops answering, it looks the instance up again. A rename, or a new instance of the name, made on the website or another device is not seen until then: `--refresh` (`refresh` in MCP) or `ghost ghostd forget NAME` looks it up now. |
 | `ssh://[user@]host[:port]` | Any machine you can reach with `ssh`; your `~/.ssh/config` applies, so a host alias works. The host is letters, digits, `.`, `_` and `-` (or an IPv6 address in brackets), and so is the user. |
-| `builder:<uuid>` | A [temporary builder](/using/builders/) reached directly over SSH as `root`. ghost uses your saved account key to look up the current address and verify the builder's pinned host key. Set `GHOST_BUILD_KEY` to use the Build key that started it. |
+| `builder:<uuid>` | A [temporary builder](/using/builders/) reached directly over SSH as `root`. ghost uses your saved account key to look up the current address and verify the builder's pinned host key. Set `GHOST_BUILD_KEY` to use the app key that started it. |
 | `local` | This machine, without SSH: `ghostd` from `PATH`, or the binary `GHOSTD_BIN` names. An instance named `local` is named by its ID. |
 
 ghost uses your own `ssh`, keys and agent. It runs SSH with `BatchMode=yes`,

@@ -7,9 +7,12 @@ Start a builder with a funded GhostRack account, the `ghost` CLI, OpenSSH,
 and an SSH key pair. Local builder commands use your saved account key.
 Use `--seed-file` to select another account key.
 
-For CI, create a [Build key](https://ghostrack.io/account#build-keys-title) and
-give the job its secret as `GHOST_BUILD_KEY`. Each Build key can list, read,
-connect to and delete the leases it starts. The account key manages leases
+For CI, create a key under [Account → Keys](https://ghostrack.io/account#app-keys-title)
+with **Builders** chosen and give the job its secret as `GHOST_BUILD_KEY`. A
+key for Builders alone begins with `ghb_`. One for more apps, such as
+[Nix](/using/nixos/#deploy-from-ci) too, begins with `gha_` and needs ghost
+1.39 or newer. Each key can list, read, connect to and delete the leases it
+starts. The account key manages leases
 started with an account key. OpenSSH connects directly to the builder and
 verifies its lease-specific host key. The SSH private key stays with your
 SSH client.
@@ -158,7 +161,7 @@ ghost builder tiers --location europe
 The [Builders page](https://ghostrack.io/apps/builders) shows active builds
 and build history. End a CLI build there or with `ghost builder delete`.
 Use `ghost builder get "$lease" --json` for the measured RAM and disk peaks,
-RAM cap and settled charge when available. Account → Build keys
+RAM cap and settled charge when available. Account → Keys
 shows settled spending for each key.
 
 The writable root and `/workspace` are encrypted on the provider and
